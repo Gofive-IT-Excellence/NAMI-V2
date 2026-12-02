@@ -161,7 +161,7 @@
     },
     {
       "parameters": {
-        "amount": 90
+        "amount": 1
       },
       "id": "9266db76-ca45-43aa-a9d8-3cd0355fd6b5",
       "name": "Wait 90s for Magnific Results",
@@ -192,9 +192,9 @@
           "pagination": {
             "pagination": {
               "paginationMode": "responseContainsNextURL",
-              "nextURL": "={{ $request.url }}",
+              "nextURL": "={{\"https://api.magnific.com/v1/ai/text-to-image/seedream-v4-5-edit/\" + $response.body.data.task_id}}",
               "paginationCompleteWhen": "other",
-              "completeExpression": "={{ $pageCount >= 29 || [\"COMPLETED\",\"FAILED\",\"ERROR\",\"CANCELLED\"].includes($response.body.data?.status) || !!$response.body.data?.generated?.[0] }}",
+              "completeExpression": "={{$pageCount >= 29 || [\"COMPLETED\",\"FAILED\",\"ERROR\",\"CANCELLED\"].includes($response.body.data.status)}}",
               "requestInterval": 10000
             }
           }
@@ -233,9 +233,9 @@
           "pagination": {
             "pagination": {
               "paginationMode": "responseContainsNextURL",
-              "nextURL": "={{ $request.url }}",
+              "nextURL": "={{\"https://api.magnific.com/v1/ai/text-to-image/seedream-v4-5-edit/\" + $response.body.data.task_id}}",
               "paginationCompleteWhen": "other",
-              "completeExpression": "={{ $pageCount >= 29 || [\"COMPLETED\",\"FAILED\",\"ERROR\",\"CANCELLED\"].includes($response.body.data?.status) || !!$response.body.data?.generated?.[0] }}",
+              "completeExpression": "={{$pageCount >= 29 || [\"COMPLETED\",\"FAILED\",\"ERROR\",\"CANCELLED\"].includes($response.body.data.status)}}",
               "requestInterval": 10000
             }
           }
@@ -384,7 +384,7 @@
     },
     {
       "parameters": {
-        "amount": 180
+        "amount": 1
       },
       "id": "e8a9b801-4b41-4eae-b679-cf9ce31e4da0",
       "name": "Wait 180s for V14 Mockups",
@@ -412,9 +412,9 @@
           "pagination": {
             "pagination": {
               "paginationMode": "responseContainsNextURL",
-              "nextURL": "={{ $request.url }}",
+              "nextURL": "={{\"https://api.magnific.com/v1/ai/text-to-image/seedream-v4-5-edit/\" + $response.body.data.task_id}}",
               "paginationCompleteWhen": "other",
-              "completeExpression": "={{ $pageCount >= 29 || [\"COMPLETED\",\"FAILED\",\"ERROR\",\"CANCELLED\"].includes($response.body.data?.status) || !!$response.body.data?.generated?.[0] }}",
+              "completeExpression": "={{$pageCount >= 29 || [\"COMPLETED\",\"FAILED\",\"ERROR\",\"CANCELLED\"].includes($response.body.data.status)}}",
               "requestInterval": 10000
             }
           }
