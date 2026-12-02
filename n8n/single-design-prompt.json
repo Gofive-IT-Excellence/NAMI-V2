@@ -188,6 +188,15 @@
         "options": {
           "response": {
             "response": {}
+          },
+          "pagination": {
+            "pagination": {
+              "paginationMode": "responseContainsNextURL",
+              "nextURL": "={{ $request.url }}",
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ $pageCount >= 29 || [\"COMPLETED\",\"FAILED\",\"ERROR\",\"CANCELLED\"].includes($response.body.data?.status) || !!$response.body.data?.generated?.[0] }}",
+              "requestInterval": 10000
+            }
           }
         }
       },
@@ -202,7 +211,8 @@
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 5000,
-      "onError": "continueErrorOutput"
+      "onError": "continueErrorOutput",
+      "executeOnce": true
     },
     {
       "parameters": {
@@ -219,6 +229,15 @@
         "options": {
           "response": {
             "response": {}
+          },
+          "pagination": {
+            "pagination": {
+              "paginationMode": "responseContainsNextURL",
+              "nextURL": "={{ $request.url }}",
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ $pageCount >= 29 || [\"COMPLETED\",\"FAILED\",\"ERROR\",\"CANCELLED\"].includes($response.body.data?.status) || !!$response.body.data?.generated?.[0] }}",
+              "requestInterval": 10000
+            }
           }
         }
       },
@@ -233,11 +252,12 @@
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 5000,
-      "onError": "continueErrorOutput"
+      "onError": "continueErrorOutput",
+      "executeOnce": true
     },
     {
       "parameters": {
-        "url": "={{ $('Magnific Result Front 1 - Template Refined').first().json.data.generated[0] }}",
+        "url": "={{ (()=>{const results=$(\"Magnific Result Front 1 - Template Refined\").all().map(x=>x.json.data);const ready=results.find(x=>typeof x?.generated?.[0]===\"string\"&&/^https:\\/\\//.test(x.generated[0]));if(!ready)throw new Error(\"AI ด้านหน้า ยังสร้างภาพไม่เสร็จหรือสร้างไม่สำเร็จ กรุณาลองใหม่ (\"+(results.at(-1)?.status||\"NO_RESULT\")+\")\");return ready.generated[0];})() }}",
         "options": {
           "response": {
             "response": {
@@ -257,7 +277,8 @@
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 5000,
-      "onError": "continueErrorOutput"
+      "onError": "continueErrorOutput",
+      "executeOnce": true
     },
     {
       "parameters": {
@@ -275,7 +296,7 @@
     },
     {
       "parameters": {
-        "url": "={{ $('Magnific Result Back 1 - Template Refined').first().json.data.generated[0] }}",
+        "url": "={{ (()=>{const results=$(\"Magnific Result Back 1 - Template Refined\").all().map(x=>x.json.data);const ready=results.find(x=>typeof x?.generated?.[0]===\"string\"&&/^https:\\/\\//.test(x.generated[0]));if(!ready)throw new Error(\"AI ด้านหลัง ยังสร้างภาพไม่เสร็จหรือสร้างไม่สำเร็จ กรุณาลองใหม่ (\"+(results.at(-1)?.status||\"NO_RESULT\")+\")\");return ready.generated[0];})() }}",
         "options": {
           "response": {
             "response": {
@@ -295,7 +316,8 @@
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 5000,
-      "onError": "continueErrorOutput"
+      "onError": "continueErrorOutput",
+      "executeOnce": true
     },
     {
       "parameters": {
@@ -386,7 +408,17 @@
             }
           ]
         },
-        "options": {}
+        "options": {
+          "pagination": {
+            "pagination": {
+              "paginationMode": "responseContainsNextURL",
+              "nextURL": "={{ $request.url }}",
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ $pageCount >= 29 || [\"COMPLETED\",\"FAILED\",\"ERROR\",\"CANCELLED\"].includes($response.body.data?.status) || !!$response.body.data?.generated?.[0] }}",
+              "requestInterval": 10000
+            }
+          }
+        }
       },
       "id": "38e1846b-9319-438e-9b41-c670b56832ab",
       "name": "Mockup V14 Result 1",
@@ -399,7 +431,8 @@
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 5000,
-      "onError": "continueErrorOutput"
+      "onError": "continueErrorOutput",
+      "executeOnce": true
     },
     {
       "parameters": {
@@ -487,7 +520,7 @@
     },
     {
       "parameters": {
-        "url": "={{ $('Mockup V14 Result 1').first().json.data.generated[0] }}",
+        "url": "={{ (()=>{const results=$(\"Mockup V14 Result 1\").all().map(x=>x.json.data);const ready=results.find(x=>typeof x?.generated?.[0]===\"string\"&&/^https:\\/\\//.test(x.generated[0]));if(!ready)throw new Error(\"AI Mockup ยังสร้างภาพไม่เสร็จหรือสร้างไม่สำเร็จ กรุณาลองใหม่ (\"+(results.at(-1)?.status||\"NO_RESULT\")+\")\");return ready.generated[0];})() }}",
         "options": {
           "response": {
             "response": {
@@ -507,7 +540,8 @@
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 5000,
-      "onError": "continueErrorOutput"
+      "onError": "continueErrorOutput",
+      "executeOnce": true
     },
     {
       "parameters": {
