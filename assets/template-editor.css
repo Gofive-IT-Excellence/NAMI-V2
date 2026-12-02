@@ -1,6 +1,3 @@
-.studio-mode-switch{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 20px;padding:8px;border:1px solid #dbe8ee;background:#f1fbfc;border-radius:18px}
-.studio-mode-switch button{min-height:46px;flex:1;padding:10px 20px;border:1px solid transparent;border-radius:12px;background:transparent;color:#536b83;font:inherit;font-weight:700;cursor:pointer}
-.studio-mode-switch button[aria-pressed="true"]{background:#00bfb3;color:#fff;box-shadow:0 5px 14px #00bfb329}
 #templateWorkspace[hidden]{display:none!important}
 .template-workspace{display:grid;grid-template-columns:minmax(250px,310px) minmax(0,1fr);gap:20px;align-items:start}
 .tm-settings{background:#fff;border:1px solid #dce5ed;border-radius:18px;padding:22px;box-shadow:0 8px 28px #16394a08}

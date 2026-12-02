@@ -40,7 +40,6 @@
   }
   function updateMode(){
     section.dataset.workflowMode=active?'template':'ai';panel.hidden=!active;
-    document.getElementById('templateModeBtn').setAttribute('aria-pressed',String(active));document.getElementById('aiModeBtn').setAttribute('aria-pressed',String(!active));
     document.getElementById('templateQrField').hidden=templateId!=='sky';select.value=templateId;
     help.textContent='แก้ข้อความได้ทันที ลากวัตถุบนการ์ดเพื่อจัดวาง และเลือกด้านหน้า / ด้านหลังได้';
     document.getElementById('templateModeTitle').textContent=api.definitions.find(d=>d.id===templateId)?.name||'Template';
@@ -104,7 +103,6 @@
   }
   document.getElementById('templateQrUpload').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{setQr(await readImage(file));}catch(error){showToast(error.message);}finally{e.target.value='';}});
   document.getElementById('templateRemoveQr').addEventListener('click',()=>setQr(''));
-  document.getElementById('templateModeBtn').addEventListener('click',enter);document.getElementById('aiModeBtn').addEventListener('click',exit);
   select.addEventListener('change',()=>choose(select.value,'front'));
   document.addEventListener('click',e=>{
     const button=e.target.closest('.template-preview-card');
