@@ -4631,6 +4631,7 @@ document.addEventListener("DOMContentLoaded", function(){
 }
 </style>
 <link rel="stylesheet" href="assets/template-editor.css">
+<style>#editorBackBtn{margin:0 0 20px;padding:11px 18px;border:1px solid #bcdde2;border-radius:12px;background:white;color:#17636b;font:inherit;font-weight:600;cursor:pointer}#editorBackBtn[hidden]{display:none!important}</style>
 </head>
 <body id="top" class="intro-active">
   <section class="intro-screen" id="introScreen" aria-label="Welcome">
@@ -4810,6 +4811,7 @@ document.addEventListener("DOMContentLoaded", function(){
 
     <section id="studio" class="editor-section" data-editor-mode="text">
       <div class="editor-app-shell">
+<button type="button" id="editorBackBtn" hidden>← Back / กลับไปตำแหน่งเดิม</button>
         <div class="studio-head-row">
           <div class="section-title">
             <div class="eyebrow" data-i18n="editorEyebrow">EDITOR</div>
@@ -10738,6 +10740,7 @@ Not: "These are four templates where my logo was inserted."`;
 @media(max-width:540px){.ai-prompt-form{grid-template-columns:1fr}.ai-prompt-form button{width:100%}.ai-prompt-form p{grid-column:1}}
 </style>
 <script src="assets/editable-templates.js?v=20261202-original-logo"></script>
+<script src="assets/editor-back.js?v=20261202"></script>
 <script src="assets/template-editor.js?v=20261202-direct-template"></script>
 </body>
 </html>
