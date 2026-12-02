@@ -5472,7 +5472,18 @@ document.addEventListener("DOMContentLoaded", function(){
           if (item.matches('[data-i18n="navHome"]')) {
             event.preventDefault();
             window.history.replaceState(null, "", window.location.pathname + window.location.search + "#top");
-            window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+            const homeClickAt = lastSidebarClickAt;
+            if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+            const returnToHome = () => {
+              if (lastSidebarClickAt !== homeClickAt || window.location.hash !== "#top") return;
+              document.querySelector(".hero")?.scrollIntoView({ block: "start", behavior: "instant" });
+              window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+              if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
+            };
+            returnToHome();
+            requestAnimationFrame(returnToHome);
+            // Template canvas sizing and a pending smooth scroll can finish after the click.
+            setTimeout(returnToHome, 350);
           }
         });
       });
