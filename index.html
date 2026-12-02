@@ -5466,9 +5466,14 @@ document.addEventListener("DOMContentLoaded", function(){
         if (activeLink) setActiveSidebarItem(activeLink);
       };
       sidebarItems.forEach(item => {
-        item.addEventListener("click", () => {
+        item.addEventListener("click", event => {
           lastSidebarClickAt = Date.now();
           setActiveSidebarItem(item);
+          if (item.matches('[data-i18n="navHome"]')) {
+            event.preventDefault();
+            window.history.replaceState(null, "", window.location.pathname + window.location.search + "#top");
+            window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+          }
         });
       });
       window.addEventListener("hashchange", syncActiveSidebarFromHash);
