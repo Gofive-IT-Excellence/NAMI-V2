@@ -4630,6 +4630,7 @@ document.addEventListener("DOMContentLoaded", function(){
   .studio-step{border-radius:18px !important}
 }
 </style>
+<link rel="stylesheet" href="assets/template-editor.css">
 </head>
 <body id="top" class="intro-active">
   <section class="intro-screen" id="introScreen" aria-label="Welcome">
@@ -4824,7 +4825,19 @@ document.addEventListener("DOMContentLoaded", function(){
           <div class="studio-search"><span>⌕</span><input id="iconSearch" type="search" placeholder="Search icons..." aria-label="ค้นหาไอคอน"><button id="clearIconSearch" type="button" title="ล้างการค้นหา">×</button></div>
         </div>
 
-      <div class="studio" id="studioEditor">
+      <div class="studio-mode-switch" aria-label="โหมดออกแบบ">
+<button type="button" id="aiModeBtn" aria-pressed="true">✦ ออกแบบด้วย AI</button>
+<button type="button" id="templateModeBtn" aria-pressed="false">▦ แก้ไขจาก Template</button></div>
+<div id="templateWorkspace" class="template-workspace" hidden>
+<aside class="tm-settings"><h3>แก้ไขจาก Template</h3><p>เลือกแบบ แล้วปรับข้อความและโลโก้ของคุณ</p>
+<label class="tm-field">แบบนามบัตร<select id="editableTemplateSelect"></select></label><div id="templateFields"></div>
+<label class="tm-upload">อัปโหลด / เปลี่ยนโลโก้<input id="templateLogoUpload" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml"></label>
+<div class="tm-small-actions"><button type="button" id="templateRemoveLogo">ซ่อนโลโก้</button><button type="button" id="templateDefaultLogo">คืนโลโก้ตัวอย่าง</button></div>
+<div id="templateQrField"><label class="tm-upload">อัปโหลด QR Code<input id="templateQrUpload" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml"></label><button type="button" id="templateRemoveQr">ลบ QR Code</button></div>
+<div class="tm-save-actions"><button type="button" id="templateSave">บันทึกงาน Template</button><button type="button" id="templateLoad">เปิดงานล่าสุด</button></div><p class="tm-note">บันทึกงานไว้ในเบราว์เซอร์นี้ หรือดาวน์โหลดเป็น PNG / SVG จากแถบเครื่องมือ</p></aside>
+<div class="tm-canvas-area"><h3 id="templateModeTitle">Template</h3><p id="templateModeHelp"></p><div id="templateCanvasHost"></div></div></div>
+
+<div class="studio" id="studioEditor">
         <aside class="studio-panel left-settings" id="templates">
           <h3 id="leftPanelTitle">ปรับแต่ง</h3>
           <div class="upload-menu">
@@ -5584,7 +5597,7 @@ document.addEventListener("DOMContentLoaded", function(){
       if (el.type === "rect") group.appendChild(svgEl("rect", { x: el.x, y: el.y, width: el.w, height: el.h, rx: el.radius || 0, fill: el.fill, opacity: el.opacity }));
       if (el.type === "circle") group.appendChild(svgEl("ellipse", { cx: el.x + el.w / 2, cy: el.y + el.h / 2, rx: el.w / 2, ry: el.h / 2, fill: el.fill, opacity: el.opacity }));
       if (el.type === "line") group.appendChild(svgEl("line", { x1: el.x, y1: el.y, x2: el.x + el.w, y2: el.y + el.h, stroke: el.fill, "stroke-width": el.stroke || 8, "stroke-linecap": "round", opacity: el.opacity }));
-      if (el.type === "icon") group.appendChild(svgEl("path", { d: icons[el.icon], fill: el.fill, opacity: el.opacity, transform: `translate(${el.x} ${el.y}) scale(${el.w / 100} ${el.h / 100})` }));
+      if (el.type === "icon") group.appendChild(svgEl("path", { d: icons[el.icon], fill: el.outline ? "none" : el.fill, stroke: el.outline ? el.fill : "none", "stroke-width": el.outline ? 5 : 0, "stroke-linecap": "round", "stroke-linejoin": "round", opacity: el.opacity, transform: `translate(${el.x} ${el.y}) scale(${el.w / 100} ${el.h / 100})` }));
       if (el.type === "image") {
         if (el.clipShape === "circle") clampCircleCrop(el);
         const cropScale = el.clipShape === "circle" ? (el.cropScale || 1.35) : 1;
@@ -5639,6 +5652,7 @@ document.addEventListener("DOMContentLoaded", function(){
       syncPanel();
       syncBackgroundLockButton();
       syncBackgroundRadiusControls();
+      window.NAMI_TEMPLATE_MODE?.syncFromCanvas();
     }
     function syncImageActionButtons(el) {
       const target = el && el.type === "image" ? el : targetProfileImage();
@@ -10710,5 +10724,7 @@ Not: "These are four templates where my logo was inserted."`;
 @media(max-width:900px){.ai-prompt-form{grid-template-columns:1fr auto}.ai-prompt-form label{grid-column:1/-1}.ai-prompt-form p{grid-column:1/-1}}
 @media(max-width:540px){.ai-prompt-form{grid-template-columns:1fr}.ai-prompt-form button{width:100%}.ai-prompt-form p{grid-column:1}}
 </style>
+<script src="assets/editable-templates.js"></script>
+<script src="assets/template-editor.js"></script>
 </body>
 </html>

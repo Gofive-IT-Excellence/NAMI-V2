@@ -1,0 +1,127 @@
+(function(){
+  'use strict';
+  const api=window.NAMI_EDITABLE_TEMPLATES,section=document.getElementById('studio'),editor=document.getElementById('studioEditor');
+  if(!api||!section||!editor)return;
+  let active=false,templateId='sky',data={...api.defaults},logoHref=api.defaultLogo,restoring=false,uploadSequence=0;
+  let templateSnapshot=null;
+  const canvasWrap=editor.querySelector('.canvas-wrap'),anchor=document.createComment('template-canvas-home');
+  canvasWrap.before(anchor);
+  const panel=document.getElementById('templateWorkspace'),host=document.getElementById('templateCanvasHost'),select=document.getElementById('editableTemplateSelect'),form=document.getElementById('templateFields');
+  const help=document.getElementById('templateModeHelp');
+  const labels={name:'ชื่อ–นามสกุล',title:'ตำแหน่ง',company:'ชื่อบริษัท / แบรนด์',tagline:'คำอธิบายแบรนด์',phone:'เบอร์โทรศัพท์',email:'อีเมล',website:'เว็บไซต์',address:'ที่อยู่'};
+  const iconPaths={phone:'M30 10H70Q78 10 78 18V82Q78 90 70 90H30Q22 90 22 82V18Q22 10 30 10ZM43 78H57',mail:'M10 23H90V78H10ZM10 25L50 56L90 25',pin:'M50 92S20 62 20 38A30 30 0 1 1 80 38C80 62 50 92 50 92ZM50 28A11 11 0 1 0 50 50A11 11 0 1 0 50 28',web:'M10 50A40 40 0 1 0 90 50A40 40 0 1 0 10 50ZM10 50H90M50 10C25 30 25 70 50 90C75 70 75 30 50 10ZM20 27H80M20 73H80'};
+  Object.entries(iconPaths).forEach(([k,v])=>{icons['tm-'+k]=v;});
+  for(const d of api.definitions){const option=document.createElement('option');option.value=d.id;option.textContent=d.name;select.appendChild(option);}
+  const inputs={};
+  for(const [key,label] of Object.entries(labels)){
+    const wrap=document.createElement('label');wrap.className='tm-field';wrap.textContent=label;
+    const input=document.createElement('input');input.id='tm-'+key;input.name=key;input.type=key==='email'?'email':key==='phone'?'tel':'text';input.maxLength=key==='address'?160:100;input.value=data[key];input.autocomplete='off';
+    input.addEventListener('focus',()=>{if(active&&activeSide==='back'&&!['company','tagline'].includes(key))switchSide('front');});
+    input.addEventListener('input',()=>{data[key]=input.value;applyField(key,input.value);});
+    wrap.appendChild(input);form.appendChild(wrap);inputs[key]=input;
+  }
+  function fit(layer,value){
+    layer.text=String(value);const base=layer.templateFontSize||layer.fontSize||28;
+    const context=document.createElement('canvas').getContext('2d');context.font=(layer.weight||400)+' '+base+'px Prompt, sans-serif';
+    const measured=context.measureText(layer.text).width;
+    layer.fontSize=measured>layer.w?Math.max(10,base*layer.w/measured):base;
+    layer.h=Math.max(28,layer.fontSize*1.5);
+  }
+  function syncInputs(){for(const [k,input]of Object.entries(inputs))if(input.value!==String(data[k]||''))input.value=data[k]||'';}
+  function finishChange(){
+    elements=copy(sideStates[activeSide]);selectOnly(null);render();saveActiveSide({allowEmpty:true});
+    rememberEditorSnapshot(snapshotEditorState());
+  }
+  function applyField(key,value){
+    if(!active)return;
+    pushHistory();saveActiveSide({allowEmpty:true});
+    for(const side of ['front','back'])for(const layer of sideStates[side]||[]){if(layer.templateField===key)fit(layer,value);if(layer.templateContactFor===key)layer.opacity=value?1:0;}
+    finishChange();
+  }
+  function updateMode(){
+    section.dataset.workflowMode=active?'template':'ai';panel.hidden=!active;
+    document.getElementById('templateModeBtn').setAttribute('aria-pressed',String(active));document.getElementById('aiModeBtn').setAttribute('aria-pressed',String(!active));
+    document.getElementById('templateQrField').hidden=templateId!=='sky';select.value=templateId;
+    help.textContent='แก้ข้อความได้ทันที ลากวัตถุบนการ์ดเพื่อจัดวาง และเลือกด้านหน้า / ด้านหลังได้';
+    document.getElementById('templateModeTitle').textContent=api.definitions.find(d=>d.id===templateId)?.name||'Template';
+  }
+  function enter(){
+    if(active)return;
+    setEditorStep('1');active=true;host.appendChild(canvasWrap);editor.hidden=true;document.getElementById('aiDesignView').hidden=true;
+    if(templateSnapshot){restoreEditorSnapshotSafely(copy(templateSnapshot));}else choose(templateId,'front');
+    updateMode();syncInputs();requestAnimationFrame(()=>{updateCardDisplaySize();render();});
+  }
+  function exit(){
+    if(!active)return;
+    saveActiveSide({allowEmpty:true});templateSnapshot=snapshotEditorState();active=false;
+    anchor.after(canvasWrap);updateMode();setEditorStep('1');rememberEditorSnapshot(snapshotEditorState());requestAnimationFrame(updateCardDisplaySize);
+  }
+  function choose(id,side='front'){
+    if(!active){templateId=id;enter();if(side!==activeSide)switchSide(side);return;}
+    const template=api.build(id,data,logoHref,uid);templateId=template.id;
+    restoring=true;currentCardWidth=1050;currentCardHeight=600;card.setAttribute('viewBox','0 0 1050 600');clipRect.setAttribute('width',1050);clipRect.setAttribute('height',600);
+    sideStates.front=template.front;sideStates.back=template.back;activeSide=side;elements=copy(sideStates[side]);history=[];future=[];selectOnly(null);editorSnapshotBeforeAi=null;editorStateSnapshotLocked=false;
+    document.getElementById('frontSideBtn').classList.toggle('active',side==='front');document.getElementById('backSideBtn').classList.toggle('active',side==='back');
+    restoring=false;updateMode();syncInputs();render();saveActiveSide({allowEmpty:true});rememberEditorSnapshot(snapshotEditorState());
+    document.querySelectorAll('.template-preview-card').forEach((b,i)=>b.classList.toggle('tm-selected',api.definitions[Math.floor(i/2)]?.id===id));
+    requestAnimationFrame(updateCardDisplaySize);
+  }
+  function syncFromCanvas(){
+    if(!active||restoring)return;
+    for(const layer of elements){const key=layer.templateField;if(key&&data[key]!==layer.text){data[key]=layer.text;for(const side of ['front','back'])if(side!==activeSide)for(const peer of sideStates[side]||[])if(peer.templateField===key)fit(peer,layer.text);}}
+    syncInputs();
+  }
+  async function readImage(file){
+    if(!file||!/^image\/(png|jpeg|webp|svg\+xml)$/i.test(file.type))throw new Error('กรุณาใช้ไฟล์ PNG, JPG, WebP หรือ SVG');
+    if(file.size>5*1024*1024)throw new Error('กรุณาใช้ไฟล์ภาพขนาดไม่เกิน 5 MB');
+    const url=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('อ่านไฟล์ไม่สำเร็จ'));reader.readAsDataURL(file);});
+    const img=await new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error('เปิดภาพไม่สำเร็จ'));image.src=url;});
+    const scale=Math.min(1,1200/Math.max(img.naturalWidth,img.naturalHeight)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);return canvas.toDataURL('image/png');
+  }
+  function setLogo(src){
+    logoHref=src;
+    if(!active)return;
+    pushHistory();saveActiveSide({allowEmpty:true});
+    if(src&&src!==api.defaultLogo){if(data.company==='NAMI')data.company='';if(data.tagline===api.defaults.tagline)data.tagline='';}
+    for(const side of ['front','back'])for(const layer of sideStates[side]||[]){
+      if(layer.templateLogo){layer.href=src||api.defaultLogo;layer.originalHref=layer.href;layer.opacity=src?1:0;}
+      if(layer.templateField==='company'||layer.templateField==='tagline')fit(layer,data[layer.templateField]);
+    }
+    window.__NAMI_SOURCE_ASSETS=window.__NAMI_SOURCE_ASSETS||{};window.__NAMI_SOURCE_ASSETS.logoSrc=src||'';
+    syncInputs();finishChange();showToast(src?'เปลี่ยนโลโก้ทั้งสองด้านแล้ว':'ซ่อนโลโก้แล้ว');
+  }
+  document.getElementById('templateLogoUpload').addEventListener('change',async e=>{
+    const op=++uploadSequence,file=e.target.files[0];if(!file)return;
+    try{const src=await readImage(file);if(op===uploadSequence)setLogo(src);}catch(error){showToast(error.message);}finally{e.target.value='';}
+  });
+  document.getElementById('templateRemoveLogo').addEventListener('click',()=>{uploadSequence++;setLogo('');});
+  document.getElementById('templateDefaultLogo').addEventListener('click',()=>{uploadSequence++;data.company=api.defaults.company;data.tagline=api.defaults.tagline;setLogo(api.defaultLogo);});
+  function setQr(src){
+    data.qrHref=src;if(!active)return;pushHistory();saveActiveSide({allowEmpty:true});
+    sideStates.front=sideStates.front.filter(x=>!x.templateQr);
+    if(src)sideStates.front.push({id:uid(),type:'image',role:'qr',templateQr:true,x:835,y:385,w:160,h:160,href:src,originalHref:src,opacity:1,fit:'contain'});
+    finishChange();
+  }
+  document.getElementById('templateQrUpload').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{setQr(await readImage(file));}catch(error){showToast(error.message);}finally{e.target.value='';}});
+  document.getElementById('templateRemoveQr').addEventListener('click',()=>setQr(''));
+  document.getElementById('templateModeBtn').addEventListener('click',enter);document.getElementById('aiModeBtn').addEventListener('click',exit);
+  select.addEventListener('change',()=>choose(select.value,'front'));
+  document.addEventListener('click',e=>{
+    const button=e.target.closest('.template-preview-card');
+    if(button){const list=[...document.querySelectorAll('.template-preview-card')],index=list.indexOf(button),def=api.definitions[Math.floor(index/2)];if(!def)return;e.preventDefault();e.stopImmediatePropagation();choose(def.id,index%2?'front':'back');section.scrollIntoView({behavior:'smooth',block:'start'});showToast('เปิด '+def.name+' แบบแก้ไขข้อความและโลโก้ได้');return;}
+    if(active&&e.target.closest('#startBtn,[data-i18n="navServices"],[data-i18n="exploreMore"]'))exit();
+  },true);
+  document.getElementById('templateSave').addEventListener('click',()=>{
+    try{saveActiveSide({allowEmpty:true});localStorage.setItem('nami-editable-template-draft-v1',JSON.stringify({version:1,templateId,data,logoHref,snapshot:snapshotEditorState()}));document.getElementById('templateLoad').disabled=false;showToast('บันทึกงาน Template ล่าสุดในเครื่องนี้แล้ว');}catch(error){showToast('บันทึกไม่สำเร็จ พื้นที่ในเครื่องอาจเต็ม');}
+  });
+  document.getElementById('templateLoad').addEventListener('click',()=>{
+    try{const saved=JSON.parse(localStorage.getItem('nami-editable-template-draft-v1')||'null');if(saved?.version!==1||!api.definitions.some(d=>d.id===saved.templateId)||!saved.snapshot?.sideStates?.front?.length||!saved.snapshot?.sideStates?.back?.length)throw new Error('ยังไม่มีงาน Template ที่บันทึก');
+      enter();restoring=true;templateId=saved.templateId;data={...api.defaults,...saved.data};logoHref=saved.logoHref;restoreEditorSnapshotSafely(saved.snapshot);restoring=false;updateMode();syncInputs();render();showToast('เปิดงาน Template ที่บันทึกแล้ว');
+    }catch(error){restoring=false;showToast(error.message||'เปิดงานที่บันทึกไม่สำเร็จ');}
+  });
+  try{document.getElementById('templateLoad').disabled=!localStorage.getItem('nami-editable-template-draft-v1');}catch(error){document.getElementById('templateLoad').disabled=true;}
+  document.querySelectorAll('.template-filters button').forEach(b=>b.addEventListener('click',()=>{
+    const category=b.textContent.trim();document.querySelectorAll('.template-filters button').forEach(x=>x.classList.toggle('is-active',x===b));document.querySelectorAll('.template-preview-card').forEach((card,i)=>{card.hidden=category!=='All'&&api.definitions[Math.floor(i/2)]?.category!==category;});
+  }));
+  window.NAMI_TEMPLATE_MODE={get active(){return active;},enter,exit,choose,syncFromCanvas};
+})();
