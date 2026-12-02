@@ -5,3 +5,5 @@ The frontend uses POST `/webhook/business-card-ai-v84` and GET `/webhook/busines
 The workflow creates one front/back artwork pair and one premium mockup. `userPrompt` is applied to the supplied complete card images. Prompt edits use the currently selected design; a fresh generation uses the editor cards. Every completed response contains exactly one entry in `designs`.
 
 The exported workflow intentionally contains a placeholder in **Magnific Config V14**. Configure the existing Magnific key within n8n before testing or publishing. Never add a live key to GitHub or the static frontend. The previous V83 workflow and endpoints can remain available for older clients during rollout.
+
+Prompt policy `v85-edit-priority` builds the front/back edit requests in **Prepare Step2 Raster V14**. Explicit edits override preservation of the affected content; unchanged parts are preserved. Thai/English requests to remove a photo background receive silhouette/compositing guidance, including keeping the card background and removing the rectangular photo panel. The mockup uses only the final generated artwork pair.
