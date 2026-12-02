@@ -4979,15 +4979,15 @@ document.addEventListener("DOMContentLoaded", function(){
         <section class="ai-design-panel">
           <div class="ai-design-head">
             <div class="ai-design-title">
-              <h3>AI ออกแบบนามบัตรให้คุณ 4 แบบ</h3>
-              <p>เลือกแบบที่คุณชอบ แล้วปรับแต่งต่อใน Editor ได้เลย</p>
+              <h3>AI ออกแบบนามบัตรให้คุณ</h3>
+              <p>สร้างครั้งละ 1 แบบ และปรับแต่งด้วย Prompt ได้เลย</p>
             </div>
             <div class="ai-design-actions">
               <button class="ai-action-btn" id="aiRegenerateBtn" type="button">⟳ สร้างใหม่</button>
               <button class="ai-heart-btn" id="aiFavoriteBtn" type="button" aria-label="บันทึกแบบที่ชอบ">♡</button>
             </div>
           </div>
-          <div class="ai-option-title"><strong id="aiOptionNumber">01</strong><span id="aiOptionName">Modern Clean</span><em class="ai-recommend-badge">แนะนำ</em></div>
+          <div class="ai-option-title"><strong id="aiOptionNumber"></strong><span id="aiOptionName">แบบแนะนำ</span><em class="ai-recommend-badge">แนะนำ</em></div>
           <div class="ai-preview-stage">
             <div class="ai-card-stack" id="aiCardStack" role="button" tabindex="0" aria-label="ดูภาพใหญ่">
               <div class="ai-front-card">
@@ -5019,7 +5019,13 @@ document.addEventListener("DOMContentLoaded", function(){
               <button class="ai-heart-btn" id="aiFavoritePreviewBtn" type="button" aria-label="บันทึกแบบที่ชอบ">♡</button>
             </div>
           </div>
-          <div class="ai-thumbs" id="aiThumbs" aria-label="AI design options"></div>
+          <form id="aiPromptForm" class="ai-prompt-form">
+            <label for="aiEditPrompt">✧ แก้ไขด้วย Prompt</label>
+            <input id="aiEditPrompt" name="prompt" type="text" maxlength="2000" required autocomplete="off" placeholder="พิมพ์สิ่งที่ต้องการ เช่น เปลี่ยนเป็นโทนเขียว เพิ่มเส้นโค้ง หรือปรับสไตล์..." aria-describedby="aiPromptHelp">
+            <button id="aiPromptSubmit" class="ai-use-btn" type="submit">✦ สร้างใหม่</button>
+            <p id="aiPromptHelp">คำสั่งจะใช้แก้ดีไซน์ที่กำลังดู ครั้งละ 1 แบบ</p>
+          </form>
+          <div class="ai-thumbs" id="aiThumbs" aria-label="AI design options" hidden></div>
 
           <div id="aiSavedDesignsPanel" style="margin-top:24px;padding-top:20px;border-top:1px solid #e7ebef;">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;">
@@ -7573,12 +7579,12 @@ document.addEventListener("DOMContentLoaded", function(){
 
 <script id="nami-ai-v3-script" data-build="V68-ERROR-DELIVERY-FIX">
 (function(){
-  const WEBHOOK_URL="https://n8n.tks.co.th/webhook/business-card-ai-v60";
-  const RESULT_WEBHOOK_URL="https://n8n.tks.co.th/webhook/business-card-ai-v60-result";
+  const WEBHOOK_URL="https://n8n.tks.co.th/webhook/business-card-ai-v84";
+  const RESULT_WEBHOOK_URL="https://n8n.tks.co.th/webhook/business-card-ai-v84-result";
   let designs=[];
   let active=0;
   // Saved designs are previewed separately so they never overwrite
-  // any of the current 4 freshly generated designs.
+  // the current generated design.
   let savedPreviewDesign=null;
   function currentAiPreviewDesign(){
     return savedPreviewDesign || designs[active] || null;
@@ -7603,7 +7609,7 @@ document.addEventListener("DOMContentLoaded", function(){
       <div class="ai-creating-orb"></div>
       <h3>AI กำลังสร้าง Design...</h3>
       <p class="ai-creating-status" id="aiCreatingStatus">AI กำลังสร้างงาน....</p>
-      <p class="ai-creating-note">ระบบกำลังสร้าง Art Direction 4 แบบ อาจใช้เวลาประมาณ 6–10 นาที</p>
+      <p class="ai-creating-note">ระบบกำลังสร้างนามบัตร 1 แบบ พร้อม Mockup อาจใช้เวลาหลายนาที</p>
       <div class="ai-creating-progress"><span></span></div>
       <div class="ai-creating-steps">
         <div class="ai-creating-step is-active">1 วิเคราะห์งาน</div>
@@ -8080,7 +8086,18 @@ The customer should feel: "These designs were created specifically for my brand.
 Not: "These are four templates where my logo was inserted."`;
   }
 
-  async function payload(){
+  async function rasterizeAiReference(source){
+    const img=await new Promise((resolve,reject)=>{
+      const image=new Image();
+      if(!source.startsWith("data:")&&!source.startsWith("blob:")) image.crossOrigin="anonymous";
+      image.onload=()=>resolve(image);image.onerror=()=>reject(new Error("โหลดดีไซน์ที่เลือกไม่สำเร็จ"));image.src=source;
+    });
+    const canvas=document.createElement("canvas");canvas.width=1050;canvas.height=600;
+    const context=canvas.getContext("2d");context.fillStyle="#fff";context.fillRect(0,0,1050,600);context.drawImage(img,0,0,1050,600);
+    return canvas.toDataURL("image/png");
+  }
+
+  async function payload({editPrompt="",referenceDesign=null}={}){
     const s=getSource();
 
     // V61 SOURCE OF TRUTH:
@@ -8096,8 +8113,13 @@ Not: "These are four templates where my logo was inserted."`;
       if(originalSide!=="back" && typeof switchSide==="function") switchSide(originalSide);
     }
 
-    const frontPreviewImage=await captureCardSidePng("front");
-    const backPreviewImage=await captureCardSidePng("back");
+    let frontPreviewImage=await captureCardSidePng("front");
+    let backPreviewImage=await captureCardSidePng("back");
+    if(referenceDesign){
+      if(!referenceDesign.artBackground||!referenceDesign.artBackgroundBack) throw new Error("ดีไซน์นี้ไม่มีภาพครบสองด้าน กรุณาเลือกแบบอื่น");
+      frontPreviewImage=await rasterizeAiReference(referenceDesign.artBackground);
+      backPreviewImage=await rasterizeAiReference(referenceDesign.artBackgroundBack);
+    }
 
     if(!frontPreviewImage?.startsWith("data:image/")){
       throw new Error("จับภาพนามบัตรด้านหน้าจาก Step 2 ไม่สำเร็จ");
@@ -8125,8 +8147,7 @@ Not: "These are four templates where my logo was inserted."`;
       .filter(v=>/^#[0-9a-f]{6}$/i.test(String(v||""))))]
       .slice(0,12);
 
-    // Logo-driven dynamic art direction: four fresh, brand-related concepts on every NEW generation.
-    const creative=namiBuildCreativeDirections();
+    const prompt=String(editPrompt||"").trim().slice(0,2000);
 
     // Keep metadata for guidance only. The two raster images above are the layout/content truth.
     const request={
@@ -8134,11 +8155,13 @@ Not: "These are four templates where my logo was inserted."`;
       mode:"step2-full-card-raster-v61",
       generationNonce:Date.now()+"-"+Math.random().toString(36).slice(2),
       creativeSeed:Date.now()+"-"+Math.random().toString(36).slice(2,12),
-      designStrategy:"logo-driven-dynamic-4-directions",
-      logoDriven:true,
-      creativeDirections:creative.directions,
-      previousCreativeHistory:creative.history,
-      designPrompt:namiLogoDrivenPrompt(creative),
+      designStrategy:"single-design-prompt-edit",
+      designCount:1,
+      operation:prompt&&referenceDesign?"edit":"generate",
+      userPrompt:prompt,
+      editPrompt:prompt,
+      previousDesignId:referenceDesign?.id||"",
+      designPrompt:prompt||"ออกแบบนามบัตรให้ดูเป็นมืออาชีพ มีลำดับข้อมูลชัดเจน โดยคงข้อมูล โลโก้ และบุคคลจากภาพอ้างอิง",
       cardSizeMm:{width:90,height:55},
       primaryColor:document.getElementById("aiColorValue")?.textContent?.trim()||"#00BFB3",
       palette:colors,
@@ -8335,20 +8358,7 @@ Not: "These are four templates where my logo was inserted."`;
   }
   function paintThumbs(){
     const holder=document.getElementById("aiThumbs");
-    if(!holder||!designs.length)return;
-    holder.innerHTML="";
-    designs.forEach((d,i)=>{
-      const b=document.createElement("button");
-      b.type="button";b.className="ai-thumb"+(i===active?" is-active":"");
-      b.innerHTML=`<div class="ai-thumb-preview">${cardHtml(d,"front",true)}</div><span>${esc(d.name)}</span>`;
-      b.onclick=()=>{
-        savedPreviewDesign=null;
-        active=i;
-        paintAll();
-      };
-      holder.appendChild(b);
-    });
-    fitText(holder);
+    if(holder){holder.hidden=true;holder.innerHTML="";}
   }
   function mix(a,b,t){
     const rgb=h=>{h=validHex(h,"#ffffff").slice(1);return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16))};
@@ -8365,7 +8375,7 @@ Not: "These are four templates where my logo was inserted."`;
       fitText(stack);
     }
     const num=document.getElementById("aiOptionNumber"),name=document.getElementById("aiOptionName");
-    if(num)num.textContent=savedPreviewDesign?"★":String(active+1).padStart(2,"0");
+    if(num)num.textContent=savedPreviewDesign?"★":"";
     if(name)name.textContent=savedPreviewDesign?`${d.name} · ดีไซน์ที่บันทึก`:d.name;
 
     const mock=document.getElementById("aiMockup");
@@ -8753,7 +8763,7 @@ Not: "These are four templates where my logo was inserted."`;
     renderSavedAiDesigns();
   }
 
-  const V65_JOB_STORAGE_KEY="nami_business_card_v68_job";
+  const V65_JOB_STORAGE_KEY="nami_business_card_v84_job";
 
   async function waitForAiResult(jobId){
     console.log("V68 jobId:",jobId);
@@ -8803,7 +8813,7 @@ Not: "These are four templates where my logo was inserted."`;
         console.log("V65 STATUS:",resultData?.status,"engine:",resultData?.engine||"(missing)","jobId:",jobId);
 
         if(resultData?.status==="done"){
-          if(!Array.isArray(resultData?.designs) || resultData.designs.length<4){
+          if(!Array.isArray(resultData?.designs) || resultData.designs.length!==1){
             console.warn("V65 DONE but designs are incomplete — retrying");
             continue;
           }
@@ -8826,9 +8836,13 @@ Not: "These are four templates where my logo was inserted."`;
     throw timeoutError;
   }
 
-  async function generate(resumeJobId=""){
+  async function generate(resumeJobId="",editPrompt=""){
     if(busy)return;
+    const referenceDesign=editPrompt&&(generated||savedPreviewDesign)?clone(currentAiPreviewDesign()):null;
     busy=true;
+    const promptInput=document.getElementById("aiEditPrompt"),promptSubmit=document.getElementById("aiPromptSubmit");
+    if(promptInput)promptInput.disabled=true;
+    if(promptSubmit)promptSubmit.disabled=true;
     showAiCreating();
     const requestFingerprint=designFingerprint();
     const btn=document.getElementById("aiRegenerateBtn");
@@ -8843,7 +8857,7 @@ Not: "These are four templates where my logo was inserted."`;
         jobId="job-"+Date.now()+"-"+Math.random().toString(36).slice(2,10);
         sessionStorage.setItem(V65_JOB_STORAGE_KEY,jobId);
 
-        const requestBody=await payload();
+        const requestBody=await payload({editPrompt,referenceDesign});
         requestBody.jobId=jobId;
         requestBody.clientJobId=jobId;
 
@@ -8882,10 +8896,11 @@ Not: "These are four templates where my logo was inserted."`;
       // Only the DONE result belonging to this exact jobId may replace the UI.
       const result=await waitForAiResult(jobId);
       if(result?.status!=="done") throw new Error("V65 result is not done");
-      if(!Array.isArray(result.designs)||result.designs.length<4)throw new Error("V65 response invalid");
+      if(!Array.isArray(result.designs)||result.designs.length!==1)throw new Error("V65 response invalid");
 
-      const v65Designs=result.designs.slice(0,4).map((d,i)=>normalize(d,i));
+      const v65Designs=result.designs.slice(0,1).map((d,i)=>normalize(d,i));
       designs=v65Designs;
+      savedPreviewDesign=null;
       active=0;generated=true;generatedFingerprint=requestFingerprint;paintAll();
       sessionStorage.removeItem(V65_JOB_STORAGE_KEY);
       hideAiCreating();
@@ -8911,6 +8926,8 @@ Not: "These are four templates where my logo was inserted."`;
       if(typeof showToast==="function")showToast("สร้างดีไซน์ไม่สำเร็จ กรุณาลองใหม่");
     }finally{
       busy=false;if(btn){btn.disabled=false;btn.textContent=old}
+      if(promptInput)promptInput.disabled=false;
+      if(promptSubmit)promptSubmit.disabled=false;
     }
   }
 
@@ -8967,6 +8984,13 @@ Not: "These are four templates where my logo was inserted."`;
     },120);
   },true);
 
+  document.getElementById("aiPromptForm")?.addEventListener("submit",e=>{
+    e.preventDefault();
+    const input=document.getElementById("aiEditPrompt");
+    const prompt=String(input?.value||"").trim();
+    if(!prompt){input?.focus();return;}
+    generate("",prompt);
+  });
   bindAiSaveControls();
   window.NAMI_AI_V3={generate,useSelected,get designs(){return designs}};
 })();
@@ -10671,6 +10695,20 @@ Not: "These are four templates where my logo was inserted."`;
     z-index: 2 !important;
   }
 
+</style>
+
+<style id="nami-single-design-prompt-css">
+#aiThumbs{display:none!important}
+.ai-prompt-form{display:grid;grid-template-columns:auto minmax(180px,1fr) auto;align-items:center;gap:14px;margin:20px 0 0;padding:18px;border:1px solid #dce5ed;border-radius:18px;background:#fff;box-shadow:0 5px 18px rgba(20,60,80,.04)}
+.ai-prompt-form label{font-size:17px;font-weight:700;color:#162236}
+.ai-prompt-form input{width:100%;min-width:0;min-height:52px;border:1px solid #ccd8e3;border-radius:14px;padding:12px 16px;font:inherit;color:#172033;background:#fff;box-sizing:border-box}
+.ai-prompt-form input:focus{outline:3px solid #a4eee6;border-color:#00bfb3}
+.ai-prompt-form button{min-height:52px;white-space:nowrap}
+.ai-prompt-form p{grid-column:2/-1;margin:0;color:#667589;font-size:12px}
+.ai-prompt-form :disabled{opacity:.65;cursor:wait}
+#aiSavedDesigns{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))!important}
+@media(max-width:900px){.ai-prompt-form{grid-template-columns:1fr auto}.ai-prompt-form label{grid-column:1/-1}.ai-prompt-form p{grid-column:1/-1}}
+@media(max-width:540px){.ai-prompt-form{grid-template-columns:1fr}.ai-prompt-form button{width:100%}.ai-prompt-form p{grid-column:1}}
 </style>
 </body>
 </html>
