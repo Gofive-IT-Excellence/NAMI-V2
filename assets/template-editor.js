@@ -2,7 +2,7 @@
   'use strict';
   const api=window.NAMI_EDITABLE_TEMPLATES,section=document.getElementById('studio'),editor=document.getElementById('studioEditor');
   if(!api||!section||!editor)return;
-  let active=false,templateId='sky',data={...api.defaults},logoHref=api.defaultLogo,restoring=false,uploadSequence=0;
+  let active=false,templateId='sky',data={...api.defaults},logoHref=api.defaultLogo,restoring=false,uploadSequence=0,chooseSequence=0;
   let templateSnapshot=null;
   const canvasWrap=editor.querySelector('.canvas-wrap'),anchor=document.createComment('template-canvas-home');
   canvasWrap.before(anchor);
@@ -21,9 +21,11 @@
       button.setAttribute('aria-label',`Use ${def.name} ${side} template`);
       if(img){
         // Render the same editable layers as the editor, including text and logo.
-        const thumbnail=svgEl('svg',{viewBox:`0 0 ${api.width} ${api.height}`,role:'img','aria-label':`${def.name} — ${side}`});
+        const template=api.build(def.id);
+        const thumbnail=svgEl('svg',{viewBox:`0 0 ${template.width} ${template.height}`,role:'img','aria-label':`${def.name} — ${side}`});
         thumbnail.classList.add('tm-gallery-preview');
-        api.build(def.id)[side].forEach(layer=>renderElement(layer,thumbnail));
+        thumbnail.style.setProperty('aspect-ratio',`${template.width}/${template.height}`,'important');
+        template[side].forEach(layer=>renderElement(layer,thumbnail));
         img.replaceWith(thumbnail);
       }
     });
@@ -71,10 +73,13 @@
     saveActiveSide({allowEmpty:true});templateSnapshot=snapshotEditorState();active=false;
     anchor.after(canvasWrap);updateMode();setEditorStep('1');rememberEditorSnapshot(snapshotEditorState());requestAnimationFrame(updateCardDisplaySize);
   }
-  function choose(id,side='front'){
-    if(!active){templateId=id;enter();if(side!==activeSide)switchSide(side);return;}
+  async function choose(id,side='front'){
+    if(!active){templateId=id;enter();return choose(id,side);}
+    const selection=++chooseSequence;
+    try{await api.prepare(id);}catch(error){showToast(error.message||'โหลดพื้นหลังไม่สำเร็จ');return;}
+    if(selection!==chooseSequence||!active)return;
     const template=api.build(id,data,logoHref,uid);templateId=template.id;
-    restoring=true;currentCardWidth=api.width;currentCardHeight=api.height;card.setAttribute('viewBox',`0 0 ${api.width} ${api.height}`);clipRect.setAttribute('width',api.width);clipRect.setAttribute('height',api.height);
+    restoring=true;currentCardWidth=template.width;currentCardHeight=template.height;card.setAttribute('viewBox',`0 0 ${template.width} ${template.height}`);clipRect.setAttribute('width',template.width);clipRect.setAttribute('height',template.height);
     sideStates.front=template.front;sideStates.back=template.back;activeSide=side;elements=copy(sideStates[side]);history=[];future=[];selectOnly(null);editorSnapshotBeforeAi=null;editorStateSnapshotLocked=false;
     document.getElementById('frontSideBtn').classList.toggle('active',side==='front');document.getElementById('backSideBtn').classList.toggle('active',side==='back');
     restoring=false;updateMode();syncInputs();render();saveActiveSide({allowEmpty:true});rememberEditorSnapshot(snapshotEditorState());
