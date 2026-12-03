@@ -12,6 +12,16 @@
   const iconPaths={phone:'M30 10H70Q78 10 78 18V82Q78 90 70 90H30Q22 90 22 82V18Q22 10 30 10ZM43 78H57',mail:'M10 23H90V78H10ZM10 25L50 56L90 25',pin:'M50 92S20 62 20 38A30 30 0 1 1 80 38C80 62 50 92 50 92ZM50 28A11 11 0 1 0 50 50A11 11 0 1 0 50 28',web:'M10 50A40 40 0 1 0 90 50A40 40 0 1 0 10 50ZM10 50H90M50 10C25 30 25 70 50 90C75 70 75 30 50 10ZM20 27H80M20 73H80'};
   Object.entries(iconPaths).forEach(([k,v])=>{icons['tm-'+k]=v;});
   for(const d of api.definitions){const option=document.createElement('option');option.value=d.id;option.textContent=d.name;select.appendChild(option);}
+  const gallery=document.querySelector('.template-previews')||document.querySelector('.template-preview-card')?.parentElement;
+  if(gallery){
+    const sample=gallery.querySelector('.template-preview-card');
+    while(gallery.querySelectorAll('.template-preview-card').length<api.definitions.length*2)gallery.appendChild(sample.cloneNode(true));
+    gallery.querySelectorAll('.template-preview-card').forEach((button,i)=>{
+      const def=api.definitions[Math.floor(i/2)],side=i%2?'front':'back',img=button.querySelector('img');
+      button.setAttribute('aria-label',`Use ${def.name} ${side} template`);
+      if(img){img.src=api.background(def[side]);img.alt=`${def.name} — ${side}`;}
+    });
+  }
   const inputs={};
   for(const [key,label] of Object.entries(labels)){
     const wrap=document.createElement('label');wrap.className='tm-field';wrap.textContent=label;
@@ -58,7 +68,7 @@
   function choose(id,side='front'){
     if(!active){templateId=id;enter();if(side!==activeSide)switchSide(side);return;}
     const template=api.build(id,data,logoHref,uid);templateId=template.id;
-    restoring=true;currentCardWidth=1050;currentCardHeight=600;card.setAttribute('viewBox','0 0 1050 600');clipRect.setAttribute('width',1050);clipRect.setAttribute('height',600);
+    restoring=true;currentCardWidth=api.width;currentCardHeight=api.height;card.setAttribute('viewBox',`0 0 ${api.width} ${api.height}`);clipRect.setAttribute('width',api.width);clipRect.setAttribute('height',api.height);
     sideStates.front=template.front;sideStates.back=template.back;activeSide=side;elements=copy(sideStates[side]);history=[];future=[];selectOnly(null);editorSnapshotBeforeAi=null;editorStateSnapshotLocked=false;
     document.getElementById('frontSideBtn').classList.toggle('active',side==='front');document.getElementById('backSideBtn').classList.toggle('active',side==='back');
     restoring=false;updateMode();syncInputs();render();saveActiveSide({allowEmpty:true});rememberEditorSnapshot(snapshotEditorState());
