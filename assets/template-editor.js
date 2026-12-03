@@ -19,7 +19,13 @@
     gallery.querySelectorAll('.template-preview-card').forEach((button,i)=>{
       const def=api.definitions[Math.floor(i/2)],side=i%2?'front':'back',img=button.querySelector('img');
       button.setAttribute('aria-label',`Use ${def.name} ${side} template`);
-      if(img){img.src=api.background(def[side]);img.alt=`${def.name} — ${side}`;}
+      if(img){
+        // Render the same editable layers as the editor, including text and logo.
+        const thumbnail=svgEl('svg',{viewBox:`0 0 ${api.width} ${api.height}`,role:'img','aria-label':`${def.name} — ${side}`});
+        thumbnail.classList.add('tm-gallery-preview');
+        api.build(def.id)[side].forEach(layer=>renderElement(layer,thumbnail));
+        img.replaceWith(thumbnail);
+      }
     });
   }
   const inputs={};

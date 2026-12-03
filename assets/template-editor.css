@@ -24,3 +24,4 @@
 @media(max-width:800px){.template-workspace{grid-template-columns:1fr}.tm-canvas-area{order:-1}.tm-settings{display:block}#templateFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}#templateCanvasHost .stage{height:390px!important;min-height:300px}.studio-mode-switch button{font-size:14px;padding:10px}}
 @media(max-width:480px){#templateFields{grid-template-columns:1fr}#templateCanvasHost .stage{height:290px!important;min-height:240px;padding:12px!important}}
 #studio[data-workflow-mode="template"] #studioEditor,#studio[data-workflow-mode="template"] #aiDesignView{display:none!important}
+.template-preview-card .tm-gallery-preview{display:block!important;position:relative!important;width:100%!important;height:auto!important;aspect-ratio:1050/630!important;pointer-events:none;z-index:2}
