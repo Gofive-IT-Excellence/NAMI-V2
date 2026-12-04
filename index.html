@@ -10765,5 +10765,12 @@ Not: "These are four templates where my logo was inserted."`;
 <script src="assets/editable-templates.0c91497261f3.js"></script>
 <script src="assets/editor-back.js?v=20261202-restore-editor"></script>
 <script src="assets/template-editor.f6d4e1d0f6f1.js"></script>
+
+<style id="nami-gallery-full-frame">
+/* Keep gallery layout correct even when an older external template asset is cached. */
+#top .template-preview-card .tm-pair-caption{display:none!important}
+body:not(.intro-active) #top .template-preview-card.template-image-card{position:relative!important;padding:0!important;margin:0!important;min-height:0!important;height:auto!important;aspect-ratio:1050/630!important;display:block!important;overflow:hidden!important;line-height:0!important}
+#top .template-preview-card.template-image-card .tm-gallery-preview{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;min-width:0!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important}
+</style>
 </body>
 </html>
