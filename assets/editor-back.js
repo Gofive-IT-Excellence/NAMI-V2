@@ -16,7 +16,7 @@
       category:document.querySelector('.template-filters .is-active'),
       cards:[...document.querySelectorAll('.template-preview-card')].map(el=>({el,hidden:el.hidden}))};
     const destination=target.matches('.template-preview-card')
-      ? document.querySelector('.tm-canvas-area')
+      ? document.querySelector('#studioEditor')
       : document.querySelector('#studio .editor-app-shell');
     destination?.appendChild(back);
     back.hidden=false;

@@ -4630,7 +4630,7 @@ document.addEventListener("DOMContentLoaded", function(){
   .studio-step{border-radius:18px !important}
 }
 </style>
-<link rel="stylesheet" href="assets/template-editor.3025d62feb03.css">
+<link rel="stylesheet" href="assets/template-editor.a9dafd74eaf2.css">
 <style>#editorBackBtn{display:block;margin:24px auto 0;padding:10px 30px;min-width:128px;min-height:60px;border:8px solid #ecfbfa;border-radius:999px;background:#08cfe0;color:white;box-shadow:0 4px 18px #16394a12;font:inherit;font-weight:700;cursor:pointer}#editorBackBtn:hover{background:#00bfb3}#editorBackBtn:focus-visible{outline:3px solid #17636b;outline-offset:3px}#editorBackBtn[hidden]{display:none!important}</style>
 </head>
 <body id="top" class="intro-active">
@@ -7697,14 +7697,15 @@ document.addEventListener("DOMContentLoaded", function(){
 
     const txt=front.filter(e=>e?.type==="text" && String(e.text||"").trim()).map(e=>({
       text:String(e.text||"").trim(),
+      field:e.templateField||"",
       size:Number(e.fontSize)||0,
       x:Number(e.x)||0,y:Number(e.y)||0
     }));
 
     const contactRe=/@|www\.|https?:|(?:\+?\d[\d\s\-()]{5,})|line|facebook|instagram|bangkok|thailand|กรุงเทพ/i;
     const bySize=[...txt].sort((a,b)=>b.size-a.size);
-    const name=bySize[0]?.text || txt[0]?.text || "";
-    const role=txt.find(t=>t.text!==name && !contactRe.test(t.text) && t.text.length<100)?.text || "";
+    const name=txt.find(t=>t.field==="name")?.text || bySize[0]?.text || txt[0]?.text || "";
+    const role=txt.find(t=>t.field==="title")?.text || txt.find(t=>t.text!==name && !contactRe.test(t.text) && t.text.length<100)?.text || "";
     const contacts=txt.filter(t=>t.text!==name && t.text!==role && (contactRe.test(t.text)||t.text.includes("\n"))).map(t=>t.text).join("\n");
     const extras=txt.filter(t=>t.text!==name && t.text!==role && !contacts.includes(t.text)).map(t=>t.text);
     const placeholderRe=/your\s*(name|position|company)|sample|example|ตำแหน่ง|ชื่อบริษัท/i;
@@ -9007,6 +9008,7 @@ Not: "These are four templates where my logo was inserted."`;
     const d=currentAiPreviewDesign();
     if(!d)return;
     try{
+      window.NAMI_TEMPLATE_MODE?.release();
       acceptingAiDesign=true;editorStateSnapshotLocked=false;editorSnapshotBeforeAi=null;
       currentCardWidth=1050;currentCardHeight=600;
       sideStates.front=toEditor(d,"front");sideStates.back=toEditor(d,"back");
@@ -10763,8 +10765,8 @@ Not: "These are four templates where my logo was inserted."`;
 <script src="assets/template-backgrounds.js?v=20261203-original-bg"></script>
 <script src="assets/additional-templates.js?v=20261204-paired-info"></script>
 <script src="assets/editable-templates.272641ba6586.js"></script>
-<script src="assets/editor-back.js?v=20261202-restore-editor"></script>
-<script src="assets/template-editor.d2faf49333b2.js"></script>
+<script src="assets/editor-back.js?v=20261204-unified-editor"></script>
+<script src="assets/template-editor.92972b9d1d4f.js"></script>
 
 <style id="nami-gallery-full-frame">
 /* Keep gallery layout correct even when an older external template asset is cached. */

@@ -17,14 +17,21 @@
 #templateCanvasHost .editor-toolbar .right{display:flex;flex-wrap:wrap;gap:6px}
 #templateCanvasHost .editor-toolbar button{font-size:12px;padding:6px 10px;min-height:34px;white-space:nowrap}
 #templateCanvasHost .canvas-wrap .canvas-zoom{position:relative}
-#studio[data-workflow-mode="template"] .studio-stepper,#studio[data-workflow-mode="template"] .studio-search{display:none!important}
-#studio[data-workflow-mode="template"] .studio-head-row{grid-template-columns:1fr!important}
 .template-preview-card[hidden]{display:none!important}.template-preview-card.tm-selected{outline:3px solid #00bfb3;outline-offset:3px}
 @media(max-width:1050px){.template-workspace{grid-template-columns:260px minmax(0,1fr);gap:14px}.tm-settings{padding:16px}#templateCanvasHost .editor-toolbar .right button{font-size:11px;padding:5px 7px}}
 @media(max-width:800px){.template-workspace{grid-template-columns:1fr}.tm-canvas-area{order:-1}.tm-settings{display:block}#templateFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}#templateCanvasHost .stage{height:390px!important;min-height:300px}.studio-mode-switch button{font-size:14px;padding:10px}}
 @media(max-width:480px){#templateFields{grid-template-columns:1fr}#templateCanvasHost .stage{height:290px!important;min-height:240px;padding:12px!important}}
-#studio[data-workflow-mode="template"] #studioEditor,#studio[data-workflow-mode="template"] #aiDesignView{display:none!important}
 .template-preview-card .tm-gallery-preview{display:block!important;position:relative!important;width:100%!important;height:auto!important;aspect-ratio:1050/630!important;pointer-events:none;z-index:2}
 
 body:not(.intro-active) .template-preview-card.template-image-card{padding:0!important;height:auto!important;min-height:0!important;aspect-ratio:1050/630!important;display:block!important;line-height:0!important}
 .template-preview-card.template-image-card .tm-gallery-preview{width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;display:block!important;flex-shrink:0!important;margin:0!important;padding:0!important}
+/* Template controls live in the standard editor; there is no separate canvas. */
+.tm-unified-settings{padding:0 0 18px;margin:0 0 18px;border:0;border-bottom:1px solid #dce5ed;border-radius:0;box-shadow:none;background:transparent}
+.tm-unified-settings h3{font-size:16px;margin-bottom:6px}
+.tm-unified-settings>p{font-size:12px;margin-bottom:10px}
+.tm-unified-settings .tm-field{font-size:12px}
+.tm-unified-fields{margin-top:12px}
+.tm-unified-fields summary{cursor:pointer;font-size:12px;font-weight:600;color:#008b83;padding:8px 0}
+.tm-unified-fields[hidden]{display:none!important}
+.tm-unified-settings #templateFields{display:block}
+#templateWorkspace{display:none!important}

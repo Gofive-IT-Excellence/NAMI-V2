@@ -1,0 +1,37 @@
+#templateWorkspace[hidden]{display:none!important}
+.template-workspace{display:grid;grid-template-columns:minmax(250px,310px) minmax(0,1fr);gap:20px;align-items:start}
+.tm-settings{background:#fff;border:1px solid #dce5ed;border-radius:18px;padding:22px;box-shadow:0 8px 28px #16394a08}
+.tm-settings h3{font-size:21px;margin:0 0 6px;color:#14253d}.tm-settings>p{font-size:12px;color:#687c90;line-height:1.6;margin:0 0 16px}
+.tm-settings select,.tm-field input{display:block;width:100%;min-height:42px;box-sizing:border-box;border:1px solid #ccdce5;border-radius:9px;background:#fff;padding:8px 10px;font:inherit;font-size:14px;color:#192d44}
+.tm-field{display:block;font-size:12px;font-weight:600;color:#516b80;margin:11px 0}.tm-field input{margin-top:5px}
+.tm-settings :is(input,select,button):focus-visible{outline:3px solid #a0e9e0;outline-offset:2px}
+.tm-upload{display:flex;align-items:center;justify-content:center;min-height:44px;padding:8px;border:1px dashed #00bfb3;border-radius:10px;background:#effcf9;color:#008b83;font-weight:700;font-size:13px;cursor:pointer}
+.tm-upload input{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.tm-small-actions{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}.tm-small-actions button,.tm-save-actions button{font:inherit;font-size:12px;min-height:36px;padding:7px 10px;border:1px solid #dbe4ea;border-radius:9px;background:#fff;color:#486577;cursor:pointer}
+.tm-save-actions{display:grid;gap:8px;margin-top:18px}.tm-save-actions button:first-child{background:#00bfb3;color:#fff;border-color:#00bfb3;font-weight:700}.tm-save-actions :disabled{opacity:.5;cursor:not-allowed}
+.tm-note{font-size:11px;color:#7b8c9a;line-height:1.5;margin:10px 0 0}
+.tm-canvas-area{min-width:0}.tm-canvas-area>h3{font-size:19px;margin:0 0 7px;color:#162b43}.tm-canvas-area>p{font-size:13px;color:#6a7c8f;margin:0 0 16px}
+#templateCanvasHost{min-width:0}#templateCanvasHost .canvas-wrap{width:100%;min-width:0;margin:0!important;border:1px solid #dbe6ee;border-radius:18px;background:#fff;overflow:hidden}
+#templateCanvasHost .stage{min-height:440px;height:clamp(390px,46vw,620px)!important;box-sizing:border-box;padding:24px!important}
+#templateCanvasHost .editor-toolbar{flex-wrap:wrap;gap:8px;padding:14px!important;height:auto!important;min-height:60px}
+#templateCanvasHost .editor-toolbar .right{display:flex;flex-wrap:wrap;gap:6px}
+#templateCanvasHost .editor-toolbar button{font-size:12px;padding:6px 10px;min-height:34px;white-space:nowrap}
+#templateCanvasHost .canvas-wrap .canvas-zoom{position:relative}
+.template-preview-card[hidden]{display:none!important}.template-preview-card.tm-selected{outline:3px solid #00bfb3;outline-offset:3px}
+@media(max-width:1050px){.template-workspace{grid-template-columns:260px minmax(0,1fr);gap:14px}.tm-settings{padding:16px}#templateCanvasHost .editor-toolbar .right button{font-size:11px;padding:5px 7px}}
+@media(max-width:800px){.template-workspace{grid-template-columns:1fr}.tm-canvas-area{order:-1}.tm-settings{display:block}#templateFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}#templateCanvasHost .stage{height:390px!important;min-height:300px}.studio-mode-switch button{font-size:14px;padding:10px}}
+@media(max-width:480px){#templateFields{grid-template-columns:1fr}#templateCanvasHost .stage{height:290px!important;min-height:240px;padding:12px!important}}
+.template-preview-card .tm-gallery-preview{display:block!important;position:relative!important;width:100%!important;height:auto!important;aspect-ratio:1050/630!important;pointer-events:none;z-index:2}
+
+body:not(.intro-active) .template-preview-card.template-image-card{padding:0!important;height:auto!important;min-height:0!important;aspect-ratio:1050/630!important;display:block!important;line-height:0!important}
+.template-preview-card.template-image-card .tm-gallery-preview{width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;display:block!important;flex-shrink:0!important;margin:0!important;padding:0!important}
+/* Template controls live in the standard editor; there is no separate canvas. */
+.tm-unified-settings{padding:0 0 18px;margin:0 0 18px;border:0;border-bottom:1px solid #dce5ed;border-radius:0;box-shadow:none;background:transparent}
+.tm-unified-settings h3{font-size:16px;margin-bottom:6px}
+.tm-unified-settings>p{font-size:12px;margin-bottom:10px}
+.tm-unified-settings .tm-field{font-size:12px}
+.tm-unified-fields{margin-top:12px}
+.tm-unified-fields summary{cursor:pointer;font-size:12px;font-weight:600;color:#008b83;padding:8px 0}
+.tm-unified-fields[hidden]{display:none!important}
+.tm-unified-settings #templateFields{display:block}
+#templateWorkspace{display:none!important}

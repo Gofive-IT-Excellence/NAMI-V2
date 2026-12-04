@@ -4,10 +4,22 @@
   if(!api||!section||!editor)return;
   let active=false,templateId='sky',data={...api.defaults},logoHref=api.defaultLogo,restoring=false,uploadSequence=0,chooseSequence=0;
   let templateSnapshot=null;
-  const canvasWrap=editor.querySelector('.canvas-wrap'),anchor=document.createComment('template-canvas-home');
-  canvasWrap.before(anchor);
+  const canvasWrap=editor.querySelector('.canvas-wrap');
   const panel=document.getElementById('templateWorkspace'),host=document.getElementById('templateCanvasHost'),select=document.getElementById('editableTemplateSelect'),form=document.getElementById('templateFields');
   const help=document.getElementById('templateModeHelp');
+  // Templates use the same canvas, properties, uploads and AI steps as any design.
+  const settings=panel.querySelector('.tm-settings');
+  const details=document.createElement('details');details.className='tm-unified-fields';
+  const summary=document.createElement('summary');summary.textContent='ข้อมูลและโลโก้ของ Template';
+  details.appendChild(summary);
+  const picker=settings.querySelector('label.tm-field');
+  const heading=settings.querySelector('h3');heading.textContent='Template';
+  settings.querySelector(':scope > p').textContent='เลือกแบบ แล้วแก้ไขบนการ์ด หรือใช้ AI Design ต่อได้';
+  [...settings.children].filter(el=>el!==heading&&el!==picker&&el.tagName!=='P').forEach(el=>details.appendChild(el));
+  details.appendChild(settings.querySelector('.tm-note'));
+  settings.appendChild(details);settings.classList.add('tm-unified-settings');
+  editor.querySelector('.left-settings').insertBefore(settings,editor.querySelector('.left-settings').children[1]);
+  const emptyOption=document.createElement('option');emptyOption.value='';emptyOption.textContent='เลือก Template';select.appendChild(emptyOption);select.value='';
   const labels={name:'ชื่อ–นามสกุล',title:'ตำแหน่ง',company:'ชื่อบริษัท / แบรนด์',tagline:'คำอธิบายแบรนด์',phone:'เบอร์โทรศัพท์',email:'อีเมล',website:'เว็บไซต์',address:'ที่อยู่'};
   const iconPaths={phone:'M24 10L10 24Q15 68 76 90L90 76L68 56L56 68Q40 60 32 44L44 32Z',mail:'M10 23H90V78H10ZM10 25L50 56L90 25',pin:'M50 92S20 62 20 38A30 30 0 1 1 80 38C80 62 50 92 50 92ZM50 28A11 11 0 1 0 50 50A11 11 0 1 0 50 28',web:'M10 50A40 40 0 1 0 90 50A40 40 0 1 0 10 50ZM10 50H90M50 10C25 30 25 70 50 90C75 70 75 30 50 10ZM20 27H80M20 73H80'};
   Object.entries(iconPaths).forEach(([k,v])=>{icons['tm-'+k]=v;});
@@ -60,25 +72,26 @@
     finishChange();
   }
   function updateMode(){
-    section.dataset.workflowMode=active?'template':'ai';panel.hidden=!active;
-    document.getElementById('templateQrField').hidden=templateId!=='sky'&&api.definitions.find(d=>d.id===templateId)?.layout!=='reference';select.value=templateId;
+    section.dataset.workflowMode=active?'template':'ai';panel.hidden=true;details.hidden=!active;
+    document.getElementById('templateQrField').hidden=templateId!=='sky'&&api.definitions.find(d=>d.id===templateId)?.layout!=='reference';select.value=active?templateId:'';
     const selected=api.definitions.find(d=>d.id===templateId);
     help.textContent=`คู่ ${String(selected.pairNumber).padStart(2,'0')} · ภาพ ${selected.referenceCards.join('–')} · แก้ข้อความ โลโก้ และสลับด้านได้`;
     document.getElementById('templateModeTitle').textContent=api.definitions.find(d=>d.id===templateId)?.name||'Template';
   }
   function enter(){
     if(active)return;
-    setEditorStep('1');active=true;host.appendChild(canvasWrap);editor.hidden=true;document.getElementById('aiDesignView').hidden=true;
+    setEditorStep('1');active=true;
     if(templateSnapshot){restoreEditorSnapshotSafely(copy(templateSnapshot));}else choose(templateId,'front');
     updateMode();syncInputs();requestAnimationFrame(()=>{updateCardDisplaySize();render();});
   }
   function exit(){
     if(!active)return;
     saveActiveSide({allowEmpty:true});templateSnapshot=snapshotEditorState();active=false;
-    anchor.after(canvasWrap);updateMode();setEditorStep('1');rememberEditorSnapshot(snapshotEditorState());requestAnimationFrame(updateCardDisplaySize);
+    updateMode();setEditorStep('1');rememberEditorSnapshot(snapshotEditorState());requestAnimationFrame(updateCardDisplaySize);
   }
   async function choose(id,side='front'){
     if(!active){templateId=id;enter();return choose(id,side);}
+    setEditorStep('1');
     const selection=++chooseSequence;
     try{await api.prepare(id);}catch(error){showToast(error.message||'โหลดพื้นหลังไม่สำเร็จ');return;}
     if(selection!==chooseSequence||!active)return;
@@ -129,7 +142,7 @@
   }
   document.getElementById('templateQrUpload').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{setQr(await readImage(file));}catch(error){showToast(error.message);}finally{e.target.value='';}});
   document.getElementById('templateRemoveQr').addEventListener('click',()=>setQr(''));
-  select.addEventListener('change',()=>choose(select.value,'front'));
+  select.addEventListener('change',()=>{if(select.value)choose(select.value,'front');});
   document.addEventListener('click',e=>{
     const button=e.target.closest('.template-preview-card');
     if(button){const list=[...document.querySelectorAll('.template-preview-card')],index=list.indexOf(button),def=api.definitions[Math.floor(index/2)];if(!def)return;e.preventDefault();e.stopImmediatePropagation();choose(def.id,index%2?'front':'back');section.scrollIntoView({behavior:'smooth',block:'start'});showToast('เปิด '+def.name+' แบบแก้ไขข้อความและโลโก้ได้');return;}
@@ -147,5 +160,7 @@
   document.querySelectorAll('.template-filters button').forEach(b=>b.addEventListener('click',()=>{
     const category=b.textContent.trim();document.querySelectorAll('.template-filters button').forEach(x=>x.classList.toggle('is-active',x===b));document.querySelectorAll('.template-preview-card').forEach((card,i)=>{card.hidden=category!=='All'&&api.definitions[Math.floor(i/2)]?.category!==category;});
   }));
-  window.NAMI_TEMPLATE_MODE={get active(){return active;},enter,exit,choose,syncFromCanvas};
+    function release(){active=false;templateSnapshot=null;updateMode();}
+  updateMode();
+  window.NAMI_TEMPLATE_MODE={get active(){return active;},enter,exit,choose,syncFromCanvas,release};
 })();
