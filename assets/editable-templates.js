@@ -128,6 +128,11 @@
       const company=front.find(layer=>layer.templateField==='company');
       if(infoMark&&company){infoMark.y+=8;infoMark.h+=Math.min(70,company.fontSize+8);}
     }
+    if(def.id==='metal'||def.id==='color-pop'){
+      for(let i=front.length-1;i>=0;i--){
+        if(front[i].templateLogo||['company','tagline'].includes(front[i].templateField))front.splice(i,1);
+      }
+    }
     return {id:def.id,name:def.name,width:W,height:H,front,back};
   }
   const api={definitions,defaults,defaultLogo,whiteLogo,logoForSide,build,prepare,width:W,height:H,background,backgroundFiles};
