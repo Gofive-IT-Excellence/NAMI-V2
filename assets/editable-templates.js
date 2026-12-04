@@ -120,6 +120,10 @@
       const brandMark=back.find(layer=>layer.templateLogo);
       Object.assign(brandMark,{x:350,y:160,w:350,h:250});
       back.find(layer=>layer.templateField==='tagline').y=445;
+      if(def.id==='metal'){
+        Object.assign(brandMark,{x:402.5,y:207,w:245,h:175});
+        Object.assign(back.find(layer=>layer.templateField==='tagline'),{y:407,fontSize:16,templateFontSize:16,h:23});
+      }
       const infoMark=front.find(layer=>layer.templateLogo);
       const company=front.find(layer=>layer.templateField==='company');
       if(infoMark&&company){infoMark.y+=8;infoMark.h+=Math.min(70,company.fontSize+8);}
