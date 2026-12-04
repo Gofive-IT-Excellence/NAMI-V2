@@ -8865,6 +8865,25 @@ Not: "These are four templates where my logo was inserted."`;
     throw timeoutError;
   }
 
+  async function startAiJob(requestBody){
+    try{
+      const response=await fetch(WEBHOOK_URL,{
+        method:"POST",signal:AbortSignal.timeout(30000),
+        headers:{"Content-Type":"application/json"},body:JSON.stringify(requestBody)
+      });
+      if(!response.ok)throw new Error("AI_START_HTTP_"+response.status);
+      return await response.text();
+    }catch(error){
+      // n8n may finish its image branch before running Respond Start. A lost
+      // acknowledgement does not cancel the job; poll its existing ID instead.
+      if(error?.name==="TimeoutError"||error?.name==="AbortError"||error instanceof TypeError){
+        console.warn("AI start acknowledgement unavailable; checking existing job",requestBody.jobId);
+        return "";
+      }
+      throw error;
+    }
+  }
+
   async function generate(resumeJobId="",editPrompt=""){
     if(busy)return;
     const referenceDesign=editPrompt&&(generated||savedPreviewDesign)?clone(currentAiPreviewDesign()):null;
@@ -8892,19 +8911,7 @@ Not: "These are four templates where my logo was inserted."`;
 
         console.log("V65 START jobId:",jobId);
 
-        const res=await fetch(WEBHOOK_URL,{
-          method:"POST",
-          signal:AbortSignal.timeout(30000),
-          headers:{"Content-Type":"application/json"},
-          body:JSON.stringify(requestBody)
-        });
-
-        if(!res.ok){
-          throw new Error("V65 START HTTP "+res.status);
-        }
-
-        // Response body is optional. Do not depend on it.
-        const rawStart=await res.text();
+        const rawStart=await startAiJob(requestBody);
         if(rawStart?.trim()){
           try{
             const started=JSON.parse(rawStart);
@@ -8948,7 +8955,7 @@ Not: "These are four templates where my logo was inserted."`;
         const heading=overlay.querySelector("h3");
         if(heading) heading.textContent="สร้างดีไซน์ไม่สำเร็จ";
         const status=document.getElementById("aiCreatingStatus");
-        if(status) status.textContent=String(e.message||"กรุณาลองใหม่");
+        if(status) status.textContent=e?.name==="TimeoutError"?"ระบบตอบกลับช้ากว่ากำหนด กรุณาลองอีกครั้ง":String(e.message||"กรุณาลองใหม่");
         const note=overlay.querySelector(".ai-creating-note");
         if(note) note.textContent="กดสร้างใหม่เพื่อลองอีกครั้ง หรือแก้ไขข้อมูลนามบัตร";
       }
