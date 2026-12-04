@@ -11,3 +11,9 @@ or `assets/template-editor.css`, run `python3 scripts/version-template-assets.py
 before deploying. It publishes content-named copies and updates the HTML so
 browsers/CDNs cannot reuse an earlier template release. Check the pair manifest
 with `node tests/template-pairs.cjs`.
+
+AI artwork display normalizes enclosed card surfaces before image requests and
+before displaying results. It removes surrounding presentation scenes and joins
+paired preview tiles onto a continuous card canvas. Full-canvas images and portrait
+panels are left unchanged. Mockup images do not enter this normalization path.
+Run `node tests/artwork-normalizer.cjs` to check region detection.
