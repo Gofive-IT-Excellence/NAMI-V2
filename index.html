@@ -9128,9 +9128,12 @@ Not: "These are four templates where my logo was inserted."`;
     display:block !important;
   }
 
-  /* Seedream returns 16:9; card display is 1050:600 (1.75), so crop minimally and consistently */
-  .v13-whole-art{
-    object-fit:cover !important;
+  /* Show the complete Front/Back artwork using its natural aspect ratio. */
+  #aiCardStack.v3-main .v13-whole-art{
+    position:relative !important;
+    inset:auto !important;
+    height:auto !important;
+    object-fit:contain !important;
     object-position:center !important;
   }
 
@@ -9143,6 +9146,8 @@ Not: "These are four templates where my logo was inserted."`;
     border-radius:3px !important;
     box-shadow:0 8px 20px rgba(15,23,42,.12) !important;
   }
+
+  #aiCardStack.v3-main .v3-card{aspect-ratio:auto !important;height:auto !important;min-height:0 !important;flex:none !important;}
 </style>
 
 
