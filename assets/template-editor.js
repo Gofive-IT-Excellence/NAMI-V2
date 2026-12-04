@@ -108,7 +108,7 @@
     pushHistory();saveActiveSide({allowEmpty:true});
     if(src&&src!==api.defaultLogo){if(data.company==='NAMI')data.company='';if(data.tagline===api.defaults.tagline)data.tagline='';}
     for(const side of ['front','back'])for(const layer of sideStates[side]||[]){
-      if(layer.templateLogo){layer.href=src||api.defaultLogo;layer.originalHref=layer.href;layer.opacity=src?1:0;}
+      if(layer.templateLogo){layer.href=api.logoForSide(templateId,side,src)||api.defaultLogo;layer.originalHref=layer.href;layer.opacity=src?1:0;}
       if(layer.templateField==='company'||layer.templateField==='tagline')fit(layer,data[layer.templateField]);
     }
     window.__NAMI_SOURCE_ASSETS=window.__NAMI_SOURCE_ASSETS||{};window.__NAMI_SOURCE_ASSETS.logoSrc=src||'';
