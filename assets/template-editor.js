@@ -22,9 +22,6 @@
       button.dataset.templateId=def.id;button.dataset.templateSide=side;
       const artboard=def.referenceCards[side==='back'?0:1];
       button.dataset.referenceCard=String(artboard);
-      const caption=document.createElement('span');caption.className='tm-pair-caption';caption.setAttribute('aria-hidden','true');
-      caption.textContent=`คู่ ${String(def.pairNumber).padStart(2,'0')} · ${side==='back'?'ด้านโลโก้':'ด้านข้อมูล'} · ${String(artboard).padStart(2,'0')}`;
-      button.appendChild(caption);
       if(img){
         // Render the same editable layers as the editor, including text and logo.
         const template=api.build(def.id);

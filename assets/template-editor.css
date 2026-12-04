@@ -26,5 +26,5 @@
 #studio[data-workflow-mode="template"] #studioEditor,#studio[data-workflow-mode="template"] #aiDesignView{display:none!important}
 .template-preview-card .tm-gallery-preview{display:block!important;position:relative!important;width:100%!important;height:auto!important;aspect-ratio:1050/630!important;pointer-events:none;z-index:2}
 
-.template-preview-card .tm-pair-caption{display:block!important;width:100%;box-sizing:border-box;padding:8px 10px!important;background:#fff!important;color:#19374b!important;font-size:11px!important;font-weight:500!important;line-height:1.5!important;text-align:center!important;z-index:3!important}
-.template-preview-card.template-image-card{height:auto!important;display:flex!important;flex-direction:column!important;justify-content:flex-start!important}
+body:not(.intro-active) .template-preview-card.template-image-card{padding:0!important;height:auto!important;min-height:0!important;aspect-ratio:1050/630!important;display:block!important;line-height:0!important}
+.template-preview-card.template-image-card .tm-gallery-preview{width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;display:block!important;flex-shrink:0!important;margin:0!important;padding:0!important}
