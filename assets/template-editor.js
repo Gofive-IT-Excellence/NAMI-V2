@@ -9,7 +9,7 @@
   const panel=document.getElementById('templateWorkspace'),host=document.getElementById('templateCanvasHost'),select=document.getElementById('editableTemplateSelect'),form=document.getElementById('templateFields');
   const help=document.getElementById('templateModeHelp');
   const labels={name:'ชื่อ–นามสกุล',title:'ตำแหน่ง',company:'ชื่อบริษัท / แบรนด์',tagline:'คำอธิบายแบรนด์',phone:'เบอร์โทรศัพท์',email:'อีเมล',website:'เว็บไซต์',address:'ที่อยู่'};
-  const iconPaths={phone:'M30 10H70Q78 10 78 18V82Q78 90 70 90H30Q22 90 22 82V18Q22 10 30 10ZM43 78H57',mail:'M10 23H90V78H10ZM10 25L50 56L90 25',pin:'M50 92S20 62 20 38A30 30 0 1 1 80 38C80 62 50 92 50 92ZM50 28A11 11 0 1 0 50 50A11 11 0 1 0 50 28',web:'M10 50A40 40 0 1 0 90 50A40 40 0 1 0 10 50ZM10 50H90M50 10C25 30 25 70 50 90C75 70 75 30 50 10ZM20 27H80M20 73H80'};
+  const iconPaths={phone:'M24 10L10 24Q15 68 76 90L90 76L68 56L56 68Q40 60 32 44L44 32Z',mail:'M10 23H90V78H10ZM10 25L50 56L90 25',pin:'M50 92S20 62 20 38A30 30 0 1 1 80 38C80 62 50 92 50 92ZM50 28A11 11 0 1 0 50 50A11 11 0 1 0 50 28',web:'M10 50A40 40 0 1 0 90 50A40 40 0 1 0 10 50ZM10 50H90M50 10C25 30 25 70 50 90C75 70 75 30 50 10ZM20 27H80M20 73H80'};
   Object.entries(iconPaths).forEach(([k,v])=>{icons['tm-'+k]=v;});
   for(const d of api.definitions){const option=document.createElement('option');option.value=d.id;option.textContent=d.name;select.appendChild(option);}
   const gallery=document.querySelector('.template-previews')||document.querySelector('.template-preview-card')?.parentElement;
@@ -19,6 +19,12 @@
     gallery.querySelectorAll('.template-preview-card').forEach((button,i)=>{
       const def=api.definitions[Math.floor(i/2)],side=i%2?'front':'back',img=button.querySelector('img');
       button.setAttribute('aria-label',`Use ${def.name} ${side} template`);
+      button.dataset.templateId=def.id;button.dataset.templateSide=side;
+      const artboard=def.referenceCards[side==='back'?0:1];
+      button.dataset.referenceCard=String(artboard);
+      const caption=document.createElement('span');caption.className='tm-pair-caption';caption.setAttribute('aria-hidden','true');
+      caption.textContent=`คู่ ${String(def.pairNumber).padStart(2,'0')} · ${side==='back'?'ด้านโลโก้':'ด้านข้อมูล'} · ${String(artboard).padStart(2,'0')}`;
+      button.appendChild(caption);
       if(img){
         // Render the same editable layers as the editor, including text and logo.
         const template=api.build(def.id);
@@ -59,7 +65,8 @@
   function updateMode(){
     section.dataset.workflowMode=active?'template':'ai';panel.hidden=!active;
     document.getElementById('templateQrField').hidden=templateId!=='sky'&&api.definitions.find(d=>d.id===templateId)?.layout!=='reference';select.value=templateId;
-    help.textContent='แก้ข้อความได้ทันที ลากวัตถุบนการ์ดเพื่อจัดวาง และเลือกด้านหน้า / ด้านหลังได้';
+    const selected=api.definitions.find(d=>d.id===templateId);
+    help.textContent=`คู่ ${String(selected.pairNumber).padStart(2,'0')} · ภาพ ${selected.referenceCards.join('–')} · แก้ข้อความ โลโก้ และสลับด้านได้`;
     document.getElementById('templateModeTitle').textContent=api.definitions.find(d=>d.id===templateId)?.name||'Template';
   }
   function enter(){

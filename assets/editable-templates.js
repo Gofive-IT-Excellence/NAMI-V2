@@ -9,18 +9,17 @@
     {id:'electric',name:'Blue Geometry / Electric Flow',category:'Tech',light:true,front:'geometry',back:'electric'},
     {id:'metal',name:'Midnight Metal',category:'Luxury',light:false,front:'metal-front',back:'metal-back'},
     {id:'violet',name:'Violet Corporate',category:'Corporate',light:false,front:'violet',back:'violet-wave'},
-    {id:'ocean',name:'Ocean Wave',category:'Creative',light:false,front:'ocean-front',back:'ocean-back'},
-    {id:'soft',name:'Soft Glass / Teal Lines',category:'Minimal',light:true,front:'soft',back:'teal'}
+    {id:'ocean',name:'Ocean Wave',category:'Creative',light:false,front:'ocean-front',back:'ocean-back'}
   ];
   // Keep the supplied assets intact; each template pairs a brand side with an information side.
   const pairs=[
-    ['neon-orbit','pastel-flow',true,false,'#839fe0',false],
+    ['neon-orbit','reference-pastel',true,false,'#839fe0',false],
     ['cyan-edge','blue-ribbon',true,false,'#51b8e6',false],
-    ['lime-wave','fresh-geometry',true,false,'#40b95c',true],
+    ['lime-wave','reference-lime',true,false,'#40b95c',false],
     ['tech-portal','navy-panels',false,false,'#f4af2e',true],
     ['fresh-geometry','teal-gradient',true,true,'#58ad2a',true],
     ['vibrant-ribbon','magenta-glass',true,false,'#8b24cb',true],
-    ['color-pop','magenta-glass',true,true,'#f74782',true],
+    ['color-pop','reference-color',true,true,'#078af1',true],
     ['aurora-wave','pastel-flow',true,false,'#67a9dd',false],
     ['navy-gold','gold-corporate',true,false,'#d5a126',true]
   ];
@@ -29,12 +28,24 @@
     definitions.push({...source,front,back:id,light,backLight,accent,accentLine,height:630,layout:'reference'});
   }
   for(const def of additions)originals[def.id]=def.backgroundUrl;
+  // Artboard numbers come directly from the user's paired reference sheet.
+  const referencePairs=[[1,2],[3,4],[5,6],[7,8],[9,10],[11,12],[22,23],[24,25],[26,27],[28,29],[30,31],[32,33],[34,35],[36,37],[38,39]];
+  definitions.forEach((def,i)=>{def.referenceCards=referencePairs[i];def.pairNumber=i+1;});
+  const svgBackground=content=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1050" height="630" viewBox="0 0 1050 630">'+content+'</svg>');
+  const cleanReferenceBackgrounds={
+    'reference-lime':svgBackground('<defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#faffff"/><stop offset="1" stop-color="#e0f5f5"/></linearGradient><linearGradient id="l"><stop stop-color="#b8f879"/><stop offset="1" stop-color="#e0ff40"/></linearGradient></defs><path fill="url(#g)" d="M0 0H1050V630H0Z"/><path fill="url(#l)" d="M0 0H280L0 180ZM720 630L1050 430V630Z"/><path fill="#a9f16a" opacity=".7" d="M0 0H180L0 115ZM860 630L1050 510V630Z"/><path fill="#fff" opacity=".5" d="M0 45L200 0H250L0 140ZM810 630L1050 455V490L880 630Z"/>'),
+    'reference-color':svgBackground('<path fill="#fff" d="M0 0H1050V630H0Z"/><path fill="#ff456f" d="M800 0H970Q940 100 800 120Q785 65 800 0Z"/><path fill="#078af1" d="M910 0H1050V165Z"/><path fill="#ffcf00" d="M900 630L1050 440V630Z"/>'+Array.from({length:12},(_,i)=>'<circle cx="'+(725+(i%4)*25)+'" cy="'+(500+Math.floor(i/4)*25)+'" r="4" fill="#078af1"/>').join('')),
+    'reference-pastel':svgBackground('<defs><linearGradient id="p" x2="1" y2="1"><stop stop-color="#f9edf9"/><stop offset=".55" stop-color="#e8f5ff"/><stop offset="1" stop-color="#c4b1f6"/></linearGradient><linearGradient id="b"><stop stop-color="#bd9af9"/><stop offset=".55" stop-color="#7ce9f4"/><stop offset="1" stop-color="#aba2f6"/></linearGradient></defs><path fill="url(#p)" d="M0 0H1050V630H0Z"/><path fill="#b7e6fa" opacity=".65" d="M500 0H805Q690 210 500 0Z"/><path fill="url(#b)" d="M0 630Q220 530 430 600T1050 525V630Z"/><path fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2" d="M0 628Q220 530 430 600T1050 525"/>')
+  };
+  Object.assign(originals,cleanReferenceBackgrounds);
+
   const defaultQr='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUoAAAFKAQAAAABTUiuoAAACDUlEQVR4nO1bQWrDQAwcyYYebegD/BTnZ6U/s5+SBxS8x0CMirTrmKZQtpdExJqDE2/mIDSWVlo5JKjEzLVMIKgczkI8LtXgoCKcVQ0OKhRU0IKoB+iUiPLFcApnuXpcRlEsgMi5BdCJyITGVsWZrTXg16amWwh1FwKSSpaDrnVnawX4GFTSTIjZ0uFTDPgDjKNT218r6U2A1JMgPcIADir+7azONirdwZaV7NZiS0Su4VdvT9ZstZ8mQaAROuV9a80loTNbcfRMKPvCPGiV0V1IfizDga0cVCgs61mDZbFlxXvptfZ6g8NZcFJlpPcr5uHalnBKfQ4sAtZtjZ9tKx+eitL/3trhUmoAMnXWGJcWWaZwFjtRa1wawWj1n2qUjzb01nQLtVypJTdlTDK7tSgroRax5UktmEZTZxpplGXdth8itvxV8DSe9Rij+9IKXuuN1Gsj1sSprr9MKCqUxpFtVIvVFrFvuVQL9s2SoBaBOQkWRE3oTa0d26Rrk6xUh1HBu1DrfnaM2S52YrgNuR5gQBUYR6fiLqJKTbit7RSJ7hjuZsf0YROT7Vw+b2OPMKACXEM6FFU+B5GcDu1WljXeonGrFjTKyjmhhtU8lFMNeLT1aNS2fHaa73S0P0o+edf5luXEeIvG7+yYqDeNSudlzXLMt7yoRfGvBTxZAg4qwlnV4KAinFWNF3XWN6pkT53wkfmpAAAAAElFTkSuQmCC';
   const defaults={qrHref:defaultQr,name:'Your Name',title:'Your Position',company:'NAMI',tagline:'AI BUSINESS CARD DESIGNER',phone:'+66 81 234 5678',email:'hello@company.com',website:'www.company.com',address:'Bangkok, Thailand'};
   // Exact supplied PNG bytes, also embedded in exported SVG/PNG cards.
   const defaultLogo=originals['card-13'];
   const backgroundFiles={neon:'card-01',sky:'card-02',orbit:'card-03',glass:'card-04',electric:'card-05',geometry:'card-06','metal-back':'card-07','metal-front':'card-08','violet-wave':'card-09',violet:'card-10','ocean-back':'card-11','ocean-front':'card-12',soft:'card-15',teal:'card-16',blank:'card-17'};
   for(const def of additions)backgroundFiles[def.id]=def.id;
+  for(const style of Object.keys(cleanReferenceBackgrounds))backgroundFiles[style]=style;
   function background(style){return originals[backgroundFiles[style]];}
   const backgrounds=new Map();
   const preparing=new Map();
@@ -79,7 +90,7 @@
       front.push({id:makeId(),type:'line',x:100,y:235,w:370,h:0,stroke:3,fill:textColor,opacity:1});
       logo(front,780,65,210,115,'front');field(front,'company',885,235,290,43,textColor,'center',500);field(front,'tagline',885,267,300,13,textColor,'center');
       ['address','phone','email','website'].forEach((k,i)=>contact(front,k,100,365+i*58,635,['pin','phone','mail','web'][i],textColor,25));
-      if(values.qrHref)front.push({id:makeId(),type:'image',role:'qr',x:835,y:385,w:160,h:160,href:values.qrHref,originalHref:values.qrHref,opacity:1,fit:'contain',templateQr:true});
+      if(data.qrHref)front.push({id:makeId(),type:'image',role:'qr',x:835,y:385,w:160,h:160,href:data.qrHref,originalHref:data.qrHref,opacity:1,fit:'contain',templateQr:true});
     }else if(def.id==='glass'||def.id==='ocean'){
       logo(front,72,70,170,110,'front');field(front,'company',157,216,250,32,textColor,'center',500);field(front,'tagline',157,240,260,11,secondary,'center');
       field(front,'name',970,145,600,43,textColor,'right',500);field(front,'title',970,185,600,23,secondary,'right');
