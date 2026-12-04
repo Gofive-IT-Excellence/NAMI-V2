@@ -10,12 +10,27 @@
     {id:'metal',name:'Midnight Metal',category:'Luxury',light:false,front:'metal-front',back:'metal-back'},
     {id:'violet',name:'Violet Corporate',category:'Corporate',light:false,front:'violet',back:'violet-wave'},
     {id:'ocean',name:'Ocean Wave',category:'Creative',light:false,front:'ocean-front',back:'ocean-back'},
-    {id:'soft',name:'Soft Glass / Teal Lines',category:'Minimal',light:true,front:'soft',back:'teal'},
-    {id:'blank',name:'Clean White',category:'Minimal',light:true,backLight:true,front:'blank',back:'blank'}
+    {id:'soft',name:'Soft Glass / Teal Lines',category:'Minimal',light:true,front:'soft',back:'teal'}
   ];
-  definitions.push(...additions);
+  // Keep the supplied assets intact; each template pairs a brand side with an information side.
+  const pairs=[
+    ['neon-orbit','pastel-flow',true,false,'#839fe0',false],
+    ['cyan-edge','blue-ribbon',true,false,'#51b8e6',false],
+    ['lime-wave','fresh-geometry',true,false,'#40b95c',true],
+    ['tech-portal','navy-panels',false,false,'#f4af2e',true],
+    ['fresh-geometry','teal-gradient',true,true,'#58ad2a',true],
+    ['vibrant-ribbon','magenta-glass',true,false,'#8b24cb',true],
+    ['color-pop','magenta-glass',true,true,'#f74782',true],
+    ['aurora-wave','pastel-flow',true,false,'#67a9dd',false],
+    ['navy-gold','gold-corporate',true,false,'#d5a126',true]
+  ];
+  for(const [id,front,light,backLight,accent,accentLine] of pairs){
+    const source=additions.find(d=>d.id===id);
+    definitions.push({...source,front,back:id,light,backLight,accent,accentLine,height:630,layout:'reference'});
+  }
   for(const def of additions)originals[def.id]=def.backgroundUrl;
-  const defaults={name:'Your Name',title:'Your Position',company:'NAMI',tagline:'AI BUSINESS CARD DESIGNER',phone:'+66 81 234 5678',email:'hello@company.com',website:'www.company.com',address:'Bangkok, Thailand'};
+  const defaultQr='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUoAAAFKAQAAAABTUiuoAAACDUlEQVR4nO1bQWrDQAwcyYYebegD/BTnZ6U/s5+SBxS8x0CMirTrmKZQtpdExJqDE2/mIDSWVlo5JKjEzLVMIKgczkI8LtXgoCKcVQ0OKhRU0IKoB+iUiPLFcApnuXpcRlEsgMi5BdCJyITGVsWZrTXg16amWwh1FwKSSpaDrnVnawX4GFTSTIjZ0uFTDPgDjKNT218r6U2A1JMgPcIADir+7azONirdwZaV7NZiS0Su4VdvT9ZstZ8mQaAROuV9a80loTNbcfRMKPvCPGiV0V1IfizDga0cVCgs61mDZbFlxXvptfZ6g8NZcFJlpPcr5uHalnBKfQ4sAtZtjZ9tKx+eitL/3trhUmoAMnXWGJcWWaZwFjtRa1wawWj1n2qUjzb01nQLtVypJTdlTDK7tSgroRax5UktmEZTZxpplGXdth8itvxV8DSe9Rij+9IKXuuN1Gsj1sSprr9MKCqUxpFtVIvVFrFvuVQL9s2SoBaBOQkWRE3oTa0d26Rrk6xUh1HBu1DrfnaM2S52YrgNuR5gQBUYR6fiLqJKTbit7RSJ7hjuZsf0YROT7Vw+b2OPMKACXEM6FFU+B5GcDu1WljXeonGrFjTKyjmhhtU8lFMNeLT1aNS2fHaa73S0P0o+edf5luXEeIvG7+yYqDeNSudlzXLMt7yoRfGvBTxZAg4qwlnV4KAinFWNF3XWN6pkT53wkfmpAAAAAElFTkSuQmCC';
+  const defaults={qrHref:defaultQr,name:'Your Name',title:'Your Position',company:'NAMI',tagline:'AI BUSINESS CARD DESIGNER',phone:'+66 81 234 5678',email:'hello@company.com',website:'www.company.com',address:'Bangkok, Thailand'};
   // Exact supplied PNG bytes, also embedded in exported SVG/PNG cards.
   const defaultLogo=originals['card-13'];
   const backgroundFiles={neon:'card-01',sky:'card-02',orbit:'card-03',glass:'card-04',electric:'card-05',geometry:'card-06','metal-back':'card-07','metal-front':'card-08','violet-wave':'card-09',violet:'card-10','ocean-back':'card-11','ocean-front':'card-12',soft:'card-15',teal:'card-16',blank:'card-17'};
@@ -45,10 +60,20 @@
     function contact(list,key,x,y,w,icon,color=textColor,size=25){list.push({id:makeId(),type:'icon',role:'template-contact-icon',templateContactFor:key,icon:'tm-'+icon,outline:true,x,y:y-25,w:29,h:29,fill:color,opacity:data[key]?1:0});field(list,key,x+48,y,w-48,size,color);}
     const front=bg(def.front),back=bg(def.back),dark=def.backLight?'#102536':def.id==='sky'?'#fff':'#f0f9ff';
     logo(back,365,145,320,175,'back');field(back,'company',525,385,800,82,dark,'center',500);field(back,'tagline',525,435,820,22,'#70dfe0','center',400);
-    if(def.layout==='supplied'){
-      logo(front,800,75,160,100,'front');field(front,'company',880,205,260,25,textColor,'center',500);
-      field(front,'name',100,210,660,45,textColor,'left',600);field(front,'title',102,255,640,25,secondary);
-      ['phone','email','website','address'].forEach((k,i)=>contact(front,k,100,340+i*48,830,['phone','mail','web','pin'][i],textColor,22));
+    if(def.layout==='reference'){
+      logo(front,755,35,235,130,'front');
+      field(front,'company',872,211,290,46,textColor,'center',500);
+      field(front,'tagline',872,242,300,13,secondary,'center');
+      field(front,'name',85,145,625,54,textColor,'left',600);
+      field(front,'title',88,199,620,30,secondary,'left',500);
+      if(def.accentLine){
+        front.push({id:makeId(),type:'line',x:88,y:235,w:405,h:0,stroke:4,fill:def.accent,opacity:1});
+        front.push({id:makeId(),type:'rect',x:88,y:229,w:125,h:12,fill:def.accent,opacity:1});
+      }else front.push({id:makeId(),type:'line',x:710,y:315,w:0,h:235,stroke:2,fill:def.accent,opacity:.7});
+      const keys=def.accentLine?['address','phone','email','website']:['phone','email','website','address'];
+      const glyph={address:'pin',phone:'phone',email:'mail',website:'web'};
+      keys.forEach((key,i)=>contact(front,key,88,345+i*69,605,glyph[key],textColor,29));
+      if(data.qrHref)front.push({id:makeId(),type:'image',role:'qr',templateQr:true,x:790,y:345,w:190,h:190,href:data.qrHref,originalHref:data.qrHref,opacity:1,fit:'contain'});
     }else if(def.id==='sky'){
       field(front,'name',100,150,590,48,textColor,'left',600);field(front,'title',102,200,580,27,textColor,'left',500);
       front.push({id:makeId(),type:'line',x:100,y:235,w:370,h:0,stroke:3,fill:textColor,opacity:1});

@@ -58,7 +58,7 @@
   }
   function updateMode(){
     section.dataset.workflowMode=active?'template':'ai';panel.hidden=!active;
-    document.getElementById('templateQrField').hidden=templateId!=='sky';select.value=templateId;
+    document.getElementById('templateQrField').hidden=templateId!=='sky'&&api.definitions.find(d=>d.id===templateId)?.layout!=='reference';select.value=templateId;
     help.textContent='แก้ข้อความได้ทันที ลากวัตถุบนการ์ดเพื่อจัดวาง และเลือกด้านหน้า / ด้านหลังได้';
     document.getElementById('templateModeTitle').textContent=api.definitions.find(d=>d.id===templateId)?.name||'Template';
   }
@@ -119,7 +119,8 @@
   function setQr(src){
     data.qrHref=src;if(!active)return;pushHistory();saveActiveSide({allowEmpty:true});
     sideStates.front=sideStates.front.filter(x=>!x.templateQr);
-    if(src)sideStates.front.push({id:uid(),type:'image',role:'qr',templateQr:true,x:835,y:385,w:160,h:160,href:src,originalHref:src,opacity:1,fit:'contain'});
+    const reference=api.definitions.find(d=>d.id===templateId)?.layout==='reference';
+    if(src)sideStates.front.push({id:uid(),type:'image',role:'qr',templateQr:true,x:reference?790:835,y:reference?345:385,w:reference?190:160,h:reference?190:160,href:src,originalHref:src,opacity:1,fit:'contain'});
     finishChange();
   }
   document.getElementById('templateQrUpload').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{setQr(await readImage(file));}catch(error){showToast(error.message);}finally{e.target.value='';}});
