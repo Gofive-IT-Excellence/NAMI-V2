@@ -189,7 +189,7 @@
       link.href=src;link.download=templateId+'-mockup.png';link.textContent='ดาวน์โหลด Mockup';container.replaceChildren(img,link);
     }
     if(mockupCache?.front===front&&mockupCache?.back===back){show(mockupCache.src);return;}
-    const base='https://n8n.tks.co.th/webhook/business-card-template-mockup-v1';
+    const base=(['localhost','127.0.0.1'].includes(location.hostname)?'https://n8n.tks.co.th/webhook/':'/api/nami/')+'business-card-template-mockup-v1';
     const jobId='template-'+Date.now()+'-'+Math.random().toString(36).slice(2,10);
     try{
       try{

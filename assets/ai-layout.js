@@ -52,7 +52,7 @@
     return {front:output[0],back:output[1]};
   }
   async function mockup(pair,status){
-    const base='https://n8n.tks.co.th/webhook/business-card-template-mockup-v1',id='ai-layout-'+Date.now()+'-'+Math.random().toString(36).slice(2,9);
+    const base=(['localhost','127.0.0.1'].includes(location.hostname)?'https://n8n.tks.co.th/webhook/':'/api/nami/')+'business-card-template-mockup-v1',id='ai-layout-'+Date.now()+'-'+Math.random().toString(36).slice(2,9);
     status?.('กำลังสร้าง Mockup จากการ์ดที่จัดวางข้อมูลจริงแล้ว');
     try{const res=await fetch(base,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jobId:id,clientJobId:id,frontPreviewImage:pair.front,backPreviewImage:pair.back,source:'NAMI AI Design',operation:'mockup-only'}),signal:AbortSignal.timeout(30000)});if(!res.ok)throw new Error('ส่งภาพ Mockup ไม่สำเร็จ');}catch(e){if(!['TimeoutError','AbortError','TypeError'].includes(e.name))throw e;}
     const start=Date.now();while(Date.now()-start<240000){await new Promise(r=>setTimeout(r,4000));status?.('AI กำลังสร้าง Mockup · '+Math.floor((Date.now()-start)/1000)+' วินาที · การ์ดพร้อมใช้งานแล้ว');let result;try{const res=await fetch(base+'-result?jobId='+encodeURIComponent(id)+'&_='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(20000)});if(!res.ok)continue;result=await res.json();}catch{continue;}
