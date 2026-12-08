@@ -240,10 +240,12 @@
         figure.append(label,img,link);sides.appendChild(figure);
       }
       preview.showModal();
-      mockupSequence++;mockupOutput=output;
-      mockupButton.disabled=false;mockupButton.textContent='✦ AI สร้าง Mockup';
-      preview.querySelector('.tm-mockup-status').textContent='กด “AI สร้าง Mockup” เพื่อให้ AI สร้างภาพจำลองจาก Template ทั้งสองด้าน';
-      preview.querySelector('.tm-mockup-output').replaceChildren();
+      const sameArtwork=mockupOutput&&output.every((item,i)=>item.src===mockupOutput[i]?.src);
+      if(!sameArtwork){
+        mockupSequence++;mockupOutput=output;
+        preview.querySelector('.tm-mockup-output').replaceChildren();
+        void generateMockup(output);
+      }
     }catch(error){showToast(error.message||'สร้างภาพ Template ไม่สำเร็จ');}
     finally{restoreEditorSnapshotSafely(snapshot);rememberEditorSnapshot(snapshotEditorState());previewBusy=false;button.disabled=false;button.textContent=oldText;}
   }
