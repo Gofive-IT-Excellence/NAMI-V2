@@ -592,11 +592,6 @@
       "main": [
         [
           {
-            "node": "Prepare Step2 Raster V14",
-            "type": "main",
-            "index": 0
-          },
-          {
             "node": "Respond Start V55",
             "type": "main",
             "index": 0
@@ -916,6 +911,17 @@
         [
           {
             "node": "Respond AI Result V67",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond Start V55": {
+      "main": [
+        [
+          {
+            "node": "Prepare Step2 Raster V14",
             "type": "main",
             "index": 0
           }
