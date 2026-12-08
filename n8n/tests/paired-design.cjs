@@ -5,8 +5,8 @@ const image=x=>'data:image/png;base64,'+x;
 function run(prompt){return new Function('$json',code)({body:{frontPreviewImage:image('F'),backPreviewImage:image('B'),frontDesignReferenceImage:image('F'),backDesignReferenceImage:image('B'),frontForegroundOverlayImage:image('F'),backForegroundOverlayImage:image('B'),logoReferenceImage:image('LOGO'),profileReferenceImage:image('PERSON'),fields:{name:'Pasakorn',contacts:'real@brand.co.th'},textContent:['Pasakorn'],userPrompt:prompt}})[0].json;}
 for(const prompt of ['', 'ขอDesign ให้สวยกว่านี้','จัดวางใหม่ให้ดูมืออาชีพ','redesign this card']){
  const r=run(prompt);assert.equal(r.designIntent,'paired-redesign');
- assert.deepEqual(r.frontEditRequest.reference_images,['F','B','LOGO','PERSON']);
- assert.deepEqual(r.backEditRequest.reference_images,['B','F','LOGO','PERSON']);
+ assert.deepEqual(r.frontEditRequest.reference_images,['F','LOGO','PERSON']);
+ assert.deepEqual(r.backEditRequest.reference_images,['F','LOGO','PERSON']);
  for(const side of ['front','back']){const p=r[side+'EditRequest'].prompt;assert(p.includes('SHARED ART DIRECTION'));assert(p.includes('real@brand.co.th'));assert(p.includes('These are NOT customer content: remove them'));assert(p.includes('at most 32%'));assert(p.includes('SAME actual customer logo'));assert(!p.includes('This is an image EDIT'));}
 }
 assert.equal(run('ลบพื้นหลังรูปให้สวย').designIntent,'remove-portrait-background');
