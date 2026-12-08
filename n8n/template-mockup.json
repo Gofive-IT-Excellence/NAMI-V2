@@ -1,0 +1,944 @@
+{
+  "name": "[OE] NAMI Template — Exact Artwork + AI Mockup",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "business-card-template-mockup-v1",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "445da112-08a5-4e32-b8c4-bc914c978a53",
+      "name": "Webhook - Business Card AI V14",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "e7665437-5df1-42b2-af85-f14055b848b0"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst item = $input.first();\nconst j = item.json || {};\nconst body = (j.body && typeof j.body === 'object') ? j.body : {};\n\nconst jobId = String(\n  body.jobId ||\n  body.clientJobId ||\n  j.jobId ||\n  ('job-' + Date.now() + '-' + Math.random().toString(36).slice(2,10))\n).trim();\n\nreturn [{\n  json: {\n    ...j,\n    jobId,\n    body: {\n      ...body,\n      jobId,\n      clientJobId: jobId\n    }\n  }\n}];\n"
+      },
+      "id": "56e43eec-d029-40ea-84b8-b5d03fae7606",
+      "name": "Create AI Job V55",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { success:true, accepted:true, status:'pending', jobId:$json.jobId } }}",
+        "options": {}
+      },
+      "id": "74f87e3e-18c5-4342-94c6-7ef86fd21f0f",
+      "name": "Respond Start V55",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1039360,
+        239536
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const body=$json.body??$json;\nconst front=body.frontPreviewImage,back=body.backPreviewImage;\nif(![front,back].every(v=>typeof v==='string'&&v.startsWith('data:image/')))throw new Error('TEMPLATE_ARTWORK_REQUIRED');\nreturn [{json:{mode:'template-mockup-only',frontPreviewImage:front,backPreviewImage:back,userPrompt:'',primaryColor:body.primaryColor||'#00BFB3',cardSizePx:body.cardSizePx||{width:1050,height:630}}}];"
+      },
+      "id": "bf9dc6a9-0380-49e1-b08f-ef459992ec32",
+      "name": "Prepare Step2 Raster V14",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        0
+      ],
+      "notesInFlow": true,
+      "notes": "V56: accepts legacy/current image aliases. If separate profile/logo are missing, final artwork safely falls back to the complete Step-2 card instead of producing blank designs.",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const item=$input.first();\n// Set the existing Magnific API key in n8n; never store a live key in this repository.\nreturn [{json:{...item.json,magnificApiKey:'SET_MAGNIFIC_KEY_IN_N8N'},binary:item.binary}];"
+      },
+      "id": "cea26b1b-cf1b-49ab-961b-d36faf04578c",
+      "name": "Magnific Config V14",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.magnific.com/v1/ai/text-to-image/seedream-v4-5-edit",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-magnific-api-key",
+              "value": "={{ $('Magnific Config V14').first().json.magnificApiKey }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($(\"Prepare Step2 Raster V14\").first().json.frontEditRequest) }}",
+        "options": {
+          "response": {
+            "response": {}
+          }
+        }
+      },
+      "id": "aa5fc587-794a-43be-936c-32b0a9932fee",
+      "name": "Magnific Create Front 1 - Template Refined",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1040,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "id": "85932f09-8712-4e25-9cb0-e51ead79fd7d",
+      "name": "Wait V8 1",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1300,
+        0
+      ],
+      "webhookId": "9e9abc65-d627-408a-b0eb-7bbd6eb754a7",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.magnific.com/v1/ai/text-to-image/seedream-v4-5-edit",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-magnific-api-key",
+              "value": "={{ $('Magnific Config V14').first().json.magnificApiKey }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($(\"Prepare Step2 Raster V14\").first().json.backEditRequest) }}",
+        "options": {
+          "response": {
+            "response": {}
+          }
+        }
+      },
+      "id": "dbf1ba04-3280-4e3e-8f50-92fbf7d4028d",
+      "name": "Magnific Create Back 1 - Template Refined",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1560,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "amount": 1
+      },
+      "id": "9266db76-ca45-43aa-a9d8-3cd0355fd6b5",
+      "name": "Wait 90s for Magnific Results",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        250
+      ],
+      "webhookId": "d4eec82f-bd89-4a21-b9b2-af8e70491a72",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "url": "={{ `https://api.magnific.com/v1/ai/text-to-image/seedream-v4-5-edit/${$('Magnific Create Front 1 - Template Refined').first().json.data.task_id}` }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-magnific-api-key",
+              "value": "={{ $('Magnific Config V14').first().json.magnificApiKey }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {}
+          },
+          "pagination": {
+            "pagination": {
+              "paginationMode": "responseContainsNextURL",
+              "nextURL": "={{\"https://api.magnific.com/v1/ai/text-to-image/seedream-v4-5-edit/\" + $response.body.data.task_id}}",
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{$pageCount >= 29 || [\"COMPLETED\",\"FAILED\",\"ERROR\",\"CANCELLED\"].includes($response.body.data.status)}}",
+              "requestInterval": 10000
+            }
+          }
+        }
+      },
+      "id": "bd03ff76-c1f5-45cc-9845-54e80dd63aa9",
+      "name": "Magnific Result Front 1 - Template Refined",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        250
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput",
+      "executeOnce": true,
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "url": "={{ `https://api.magnific.com/v1/ai/text-to-image/seedream-v4-5-edit/${$('Magnific Create Back 1 - Template Refined').first().json.data.task_id}` }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-magnific-api-key",
+              "value": "={{ $('Magnific Config V14').first().json.magnificApiKey }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {}
+          },
+          "pagination": {
+            "pagination": {
+              "paginationMode": "responseContainsNextURL",
+              "nextURL": "={{\"https://api.magnific.com/v1/ai/text-to-image/seedream-v4-5-edit/\" + $response.body.data.task_id}}",
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{$pageCount >= 29 || [\"COMPLETED\",\"FAILED\",\"ERROR\",\"CANCELLED\"].includes($response.body.data.status)}}",
+              "requestInterval": 10000
+            }
+          }
+        }
+      },
+      "id": "656c7d55-df8f-4482-97bf-bd0eb3d0ce51",
+      "name": "Magnific Result Back 1 - Template Refined",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        520,
+        250
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput",
+      "executeOnce": true,
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "url": "={{ (()=>{const results=$(\"Magnific Result Front 1 - Template Refined\").all().map(x=>x.json.data);const ready=results.find(x=>typeof x?.generated?.[0]===\"string\"&&/^https:\\/\\//.test(x.generated[0]));if(!ready)throw new Error(\"AI ด้านหน้า ยังสร้างภาพไม่เสร็จหรือสร้างไม่สำเร็จ กรุณาลองใหม่ (\"+(results.at(-1)?.status||\"NO_RESULT\")+\")\");return ready.generated[0];})() }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "248a0c30-470c-40fd-bf19-029d5f0a1536",
+      "name": "Download AI BG V59 1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        780,
+        250
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput",
+      "executeOnce": true,
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const previous={};\nconst buf=await this.helpers.getBinaryDataBuffer(0,'data');\nconst mime=$binary?.data?.mimeType||'image/png';\nif(!buf?.length||!mime.startsWith('image/')) throw new Error('AI_IMAGE_DOWNLOAD_FAILED');\nconst backgrounds=[...(previous.backgrounds||[]),`data:${mime};base64,${buf.toString('base64')}`];\nreturn [{json:{backgrounds,count:backgrounds.length}}];"
+      },
+      "id": "f3f0cb2e-717e-4205-8d5b-af0cc3266266",
+      "name": "Encode AI BG V59 1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        250
+      ],
+      "onError": "continueErrorOutput",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "url": "={{ (()=>{const results=$(\"Magnific Result Back 1 - Template Refined\").all().map(x=>x.json.data);const ready=results.find(x=>typeof x?.generated?.[0]===\"string\"&&/^https:\\/\\//.test(x.generated[0]));if(!ready)throw new Error(\"AI ด้านหลัง ยังสร้างภาพไม่เสร็จหรือสร้างไม่สำเร็จ กรุณาลองใหม่ (\"+(results.at(-1)?.status||\"NO_RESULT\")+\")\");return ready.generated[0];})() }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "82d5145c-444e-4412-aa1b-c576143472bd",
+      "name": "Download AI BG V59 2",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1300,
+        250
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput",
+      "executeOnce": true,
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const previous=$('Encode AI BG V59 1').first().json;\nconst buf=await this.helpers.getBinaryDataBuffer(0,'data');\nconst mime=$binary?.data?.mimeType||'image/png';\nif(!buf?.length||!mime.startsWith('image/')) throw new Error('AI_IMAGE_DOWNLOAD_FAILED');\nconst backgrounds=[...(previous.backgrounds||[]),`data:${mime};base64,${buf.toString('base64')}`];\nreturn [{json:{backgrounds,count:backgrounds.length}}];"
+      },
+      "id": "266cef9e-891c-4b7e-9224-ac8b0d53464b",
+      "name": "Encode AI BG V59 2",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1560,
+        250
+      ],
+      "onError": "continueErrorOutput",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const s=$('Prepare Step2 Raster V14').first().json;\nreturn [{json:{designImages:[s.frontPreviewImage,s.backPreviewImage],sourceMode:'template-mockup-only',wholeCardArtwork:true}}];"
+      },
+      "id": "4c099986-8a7d-4c9e-972a-436a54aa262e",
+      "name": "Aggregate Deterministic Designs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        500
+      ],
+      "notesInFlow": true,
+      "notes": "V56: exact Step-2 fallback prevents blank cards when separate profile/logo are absent.",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.magnific.com/v1/ai/text-to-image/seedream-v4-5-edit",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-magnific-api-key",
+              "value": "={{ $('Magnific Config V14').first().json.magnificApiKey }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({prompt:`Create a PHOTOREALISTIC PREMIUM BUSINESS CARD MOCKUP for ONE FINAL DESIGN.\n\nthe supplied FRONT artwork = exact FRONT artwork.\nthe supplied BACK artwork = exact BACK artwork.\n\n\nSTRICT PHYSICAL CARD GEOMETRY — NON-NEGOTIABLE:\n- BOTH physical cards MUST use exactly the SAME standard landscape business-card proportions as the supplied flattened references.\n- Required visible card face aspect ratio = 1.75:1 (width:height), matching 1050 x 600 artwork.\n- NEVER make a card square, near-square, portrait, oversized-height, shortened-width, or a custom ratio.\n- Perspective may transform the four corners naturally, but the underlying physical rectangle MUST remain 1.75:1.\n- FRONT and BACK are the SAME physical card size and SAME proportions.\n- Do not enlarge card height to fit the portrait or text. The artwork is already final and must simply be texture-mapped onto a correctly proportioned card.\n- Do not crop or extend the card surface.\n- Keep all four corners visible whenever possible so the 1.75:1 proportion is visually obvious.\n- Rounded corners, if present, must be subtle and must not alter the rectangle dimensions.\n- This geometry rule has priority over scene composition, camera angle, styling, print finish, and all other art direction.\n\nABSOLUTE CONTENT LOCK:\n- Treat each reference as a FINAL FLATTENED RASTER IMAGE and map it onto the physical card as one single texture.\n- DO NOT OCR, retype, redraw, regenerate, translate, reinterpret, crop, rearrange, correct or replace any Thai/English text.\n- DO NOT recreate or alter the portrait, icons, logo, line spacing, alignment, colors, or composition.\\n- PRESERVE every line, rule, circle, frame, motif or shape that is already printed in the supplied front/back artwork.\\n- DO NOT ADD any new printed divider line, underline, circle, ring, frame, border, logo surround, or decorative geometry.\\n- Print-finishing effects may change only physical reflection/relief; they must never create a new printed shape.\n- Preserve the exact FRONT artwork on the front card and exact BACK artwork on the back card.\n- EXACTLY TWO cards only: one FRONT and one BACK.\n- No extra logo, no duplicate logo, no watermark logo, no corner logo, no fake text, no extra symbols. NEVER print words such as REFERENCE, FRONT, BACK, SAMPLE, MOCKUP, placeholder text, or any explanatory labels on the cards.\n- Never turn the BACK into another FRONT. The second card MUST visibly show the supplied BACK artwork exactly.\n- Both cards must remain horizontal landscape with the real business-card ratio about 1.75:1.\n- No portrait/vertical card orientation.\n\nSPECIAL PRINT FINISH: BLIND EMBOSS / DEBOSS.\nShow this finish ONLY as physical material behavior on top of the existing printed artwork.\nDo not add new shapes or printed decorations. Use realistic light/reflection/relief only.\n\nART DIRECTION / SCENE:\npremium editorial stationery photography on warm ivory travertine stone beside a large soft window.\nUse elegant warm daylight with long soft shadows, subtle paper grain and tactile emboss relief.\nComposition: FRONT card in the upper-left/center as the hero card at a very mild 3/4 angle, close to top-down so the true 1.75:1 rectangle remains obvious, BACK card lower-right and slightly closer to camera.\nBoth cards fully visible, uncropped, same landscape orientation, tasteful overlap only if it does not hide artwork.\nMinimal luxury, quiet, refined, expensive print-sample photography.\n\nCAMERA / QUALITY:\n70–85mm product lens look, mild perspective only, no wide-angle distortion, natural depth of field, premium print-advertising photography, crisp card edges, believable paper thickness and shadows.\nKeep both card faces large enough to appreciate the design.\nDo not crop important card areas.\nDo not place any label/text outside the cards.\n\nFINAL GOAL:\nA beautiful, premium, realistic mockup that looks more like a professional printing-company portfolio photograph than a generic AI render, while preserving FRONT and BACK artwork pixel-faithfully.`,reference_images:[$('Aggregate Deterministic Designs').first().json.designImages[0].split(',')[1],$('Aggregate Deterministic Designs').first().json.designImages[1].split(',')[1]],aspect_ratio:'widescreen_16_9',enable_safety_checker:true}) }}",
+        "options": {}
+      },
+      "id": "58e9bc84-a509-4cdc-86b8-94453c2c3383",
+      "name": "Mockup V14 Create 1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        500
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "notesInFlow": true,
+      "onError": "continueErrorOutput",
+      "notes": "V56: V46 mockup art direction preserved; removed literal REFERENCE labels that the image model was hallucinating onto cards."
+    },
+    {
+      "parameters": {
+        "amount": 1
+      },
+      "id": "e8a9b801-4b41-4eae-b679-cf9ce31e4da0",
+      "name": "Wait 180s for V14 Mockups",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        520,
+        500
+      ],
+      "webhookId": "0a15dcd0-922b-46b9-a264-325fa83fd6dc"
+    },
+    {
+      "parameters": {
+        "url": "={{ `https://api.magnific.com/v1/ai/text-to-image/seedream-v4-5-edit/${$('Mockup V14 Create 1').first().json.data.task_id}` }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-magnific-api-key",
+              "value": "={{ $('Magnific Config V14').first().json.magnificApiKey }}"
+            }
+          ]
+        },
+        "options": {
+          "pagination": {
+            "pagination": {
+              "paginationMode": "responseContainsNextURL",
+              "nextURL": "={{\"https://api.magnific.com/v1/ai/text-to-image/seedream-v4-5-edit/\" + $response.body.data.task_id}}",
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{$pageCount >= 29 || [\"COMPLETED\",\"FAILED\",\"ERROR\",\"CANCELLED\"].includes($response.body.data.status)}}",
+              "requestInterval": 10000
+            }
+          }
+        }
+      },
+      "id": "38e1846b-9319-438e-9b41-c670b56832ab",
+      "name": "Mockup V14 Result 1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        780,
+        500
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const s=$('Prepare Step2 Raster V14').first().json;\nconst images=$('Aggregate Deterministic Designs').first().json.designImages;\nconst mockupImage=$input.first().json.mockupImage;\nif(images.length!==2||!mockupImage?.startsWith('data:image/'))throw new Error('SINGLE_DESIGN_ARTWORK_INCOMPLETE');\nreturn [{json:{success:true,engine:'v84-single-design-prompt',designCount:1,sourceMode:'v84-single-design-prompt',designs:[{\nid:'v84-'+Date.now(),name:s.userPrompt?'แก้ไขด้วย Prompt':'แบบแนะนำ',prompt:s.userPrompt,wholeCardArtwork:true,rebuildOverlay:false,\nartBackground:images[0],artBackgroundBack:images[1],mockupImage,\nartwork:{source:'ai-prompt-edit',displayAspectRatio:1.75,fit:'cover',fullBleed:true,preserveAsSingleImage:true},\npalette:{background:'#FFFFFF',primary:s.primaryColor||'#00BFB3',secondary:'#EAF8F6',text:'#111827'},front:{},back:{}\n}]}}];"
+      },
+      "id": "b0ab548f-1c48-4934-af23-fc0dff412877",
+      "name": "Build Whole Card + Real Mockups V14",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3100,
+        500
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const result = $input.first().json || {};\n\nlet jobId = '';\ntry { jobId = String($('Create AI Job V55').first().json.jobId || '').trim(); } catch (e) {}\nif (!jobId) jobId = String(result.jobId || result.clientJobId || '').trim();\nif (!jobId) throw new Error('Save AI Result V55: missing jobId');\n\n// Keep each embedded image only once while this job is in workflow static data.\nconst assets = [];\nconst indexes = new Map();\nfunction registerAsset(uri) {\n  if (typeof uri !== 'string' || !uri.startsWith('data:image/')) return uri;\n  let index = indexes.get(uri);\n  if (index === undefined) {\n    index = assets.length;\n    indexes.set(uri, index);\n    assets.push(uri);\n  }\n  return `__NAMI_ASSET_${index}__`;\n}\nfunction packArtwork(uri) {\n  if (typeof uri !== 'string') return uri;\n  if (!uri.startsWith('data:image/svg+xml;base64,')) return registerAsset(uri);\n  const comma = uri.indexOf(',');\n  const svg = Buffer.from(uri.slice(comma + 1), 'base64').toString('utf8');\n  const packed = svg.replace(/<image\\b[^>]*>/g, tag => {\n    const href = tag.match(/\\shref=\"([^\"]*)\"/);\n    const xlink = tag.match(/\\sxlink:href=\"([^\"]*)\"/);\n    const image = href?.[1] || xlink?.[1];\n    if (!image?.startsWith('data:image/')) return tag;\n    const token = registerAsset(image);\n    if (href) tag = tag.replace(href[0], ` href=\"${token}\"`);\n    else tag = tag.replace(xlink[0], ` href=\"${token}\"`);\n    if (xlink && xlink[1] === image) tag = tag.replace(xlink[0], '');\n    return tag;\n  });\n  return uri.slice(0, comma + 1) + Buffer.from(packed, 'utf8').toString('base64');\n}\nfor (const design of result.designs || []) {\n  design.artBackground = packArtwork(design.artBackground);\n  design.artBackgroundBack = packArtwork(design.artBackgroundBack);\n}\n\nconst store = $getWorkflowStaticData('global');\nstore.namiAiResultsV55 = store.namiAiResultsV55 || {};\nconst records = store.namiAiResultsV55;\nconst now = Date.now();\nconst cutoff = now - (2 * 60 * 60 * 1000);\nfor (const [id, rec] of Object.entries(records)) {\n  if ((rec?.updatedAt || 0) < cutoff) delete records[id];\n}\n\nrecords[jobId] = {\n  jobId,\n  status: result.success === false ? 'error' : 'done',\n  result,\n  assets,\n  error: result.success === false ? String(result.error || 'AI_JOB_FAILED') : '',\n  updatedAt: now\n};\n\n// The entire saved workflow has a 15 MB limit. Retain newest jobs within 14 MiB.\nconst maxCacheBytes = 14 * 1024 * 1024;\nconst entries = Object.entries(records).sort((a, b) => (a[1]?.updatedAt || 0) - (b[1]?.updatedAt || 0));\nwhile (Buffer.byteLength(JSON.stringify(records), 'utf8') > maxCacheBytes && entries.length > 1) {\n  const [oldestId] = entries.shift();\n  delete records[oldestId];\n}\nif (Buffer.byteLength(JSON.stringify(records), 'utf8') > maxCacheBytes) {\n  records[jobId] = {\n    jobId,\n    status: 'error',\n    result: { success: false, error: 'AI_RESULT_EXCEEDS_STORAGE_LIMIT' },\n    error: 'AI_RESULT_EXCEEDS_STORAGE_LIMIT',\n    updatedAt: now\n  };\n}\nreturn [{ json: { saved: true, jobId, status: records[jobId].status } }];\n"
+      },
+      "id": "73a31598-b743-4bce-986b-bce39338b063",
+      "name": "Save AI Result V55",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3350,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const failed = $input.first().json || {};\n\nlet jobId = '';\ntry {\n  jobId = String($('Create AI Job V55').first().json.jobId || '').trim();\n} catch (e) {}\n\nif (!jobId) jobId = String(failed.jobId || failed.clientJobId || '').trim();\nif (!jobId) throw new Error('Save AI Error V68: missing jobId');\n\nconst rawError = failed.error || failed.message || failed.description || 'EXTERNAL_REQUEST_FAILED';\nconst errorMessage = typeof rawError === 'string'\n  ? rawError\n  : String(rawError.message || JSON.stringify(rawError));\n\nconst store = $getWorkflowStaticData('global');\nstore.namiAiResultsV55 = store.namiAiResultsV55 || {};\nstore.namiAiResultsV55[jobId] = {\n  jobId,\n  status: 'error',\n  result: {\n    success: false,\n    status: 'error',\n    jobId,\n    error: errorMessage\n  },\n  error: errorMessage,\n  updatedAt: Date.now()\n};\n\nreturn [{ json: { saved: true, jobId, status: 'error', error: errorMessage } }];"
+      },
+      "id": "61fd769c-f3a7-4a2e-ab06-13e3ed0a67f5",
+      "name": "Save AI Error V68",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1250,
+        1000
+      ]
+    },
+    {
+      "parameters": {
+        "path": "business-card-template-mockup-v1-result",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "7397e26f-730f-4095-a978-506f6f40e705",
+      "name": "Get AI Result V67",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        1100
+      ],
+      "webhookId": "be4b884e-afd0-4ef6-b034-8695611a9c33"
+    },
+    {
+      "parameters": {
+        "jsCode": "const req = $input.first().json || {};\nconst q = req.query || {};\nconst jobId = String(q.jobId || req.jobId || '').trim();\nif (!jobId) return [{ json: { success: false, status: 'error', error: 'MISSING_JOB_ID' } }];\n\nconst store = $getWorkflowStaticData('global');\nstore.namiAiResultsV55 = store.namiAiResultsV55 || {};\nconst rec = store.namiAiResultsV55[jobId];\nif (!rec) return [{ json: { success: null, status: 'pending', jobId, message: 'AI is still generating designs' } }];\nif (rec.status === 'error') {\n  return [{ json: { ...(rec.result || {}), success: false, status: 'error', jobId, error: rec.error || rec.result?.error || 'AI_JOB_FAILED' } }];\n}\n\nconst assets = rec.assets || [];\nfunction unpackArtwork(uri) {\n  if (typeof uri !== 'string') return uri;\n  const direct = uri.match(/^__NAMI_ASSET_(\\d+)__$/);\n  if (direct) return assets[Number(direct[1])] || uri;\n  if (!uri.startsWith('data:image/svg+xml;base64,') || !assets.length) return uri;\n  const comma = uri.indexOf(',');\n  const svg = Buffer.from(uri.slice(comma + 1), 'base64').toString('utf8');\n  const unpacked = svg.replace(/__NAMI_ASSET_(\\d+)__/g, (token, index) => assets[Number(index)] || token);\n  return uri.slice(0, comma + 1) + Buffer.from(unpacked, 'utf8').toString('base64');\n}\nconst stored = rec.result || {};\nconst result = {\n  ...stored,\n  designs: Array.isArray(stored.designs) ? stored.designs.map(design => ({\n    ...design,\n    artBackground: unpackArtwork(design.artBackground),\n    artBackgroundBack: unpackArtwork(design.artBackgroundBack)\n  })) : stored.designs\n};\nreturn [{ json: { ...result, jobId, status: 'done' } }];\n"
+      },
+      "id": "30c05395-1e43-4337-8ac4-22457b16d96d",
+      "name": "Read AI Result V67",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        270,
+        1100
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "id": "2b013b79-5b61-456e-a7b5-09df28859096",
+      "name": "Respond AI Result V67",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        540,
+        1100
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ (()=>{const results=$(\"Mockup V14 Result 1\").all().map(x=>x.json.data);const ready=results.find(x=>typeof x?.generated?.[0]===\"string\"&&/^https:\\/\\//.test(x.generated[0]));if(!ready)throw new Error(\"AI Mockup ยังสร้างภาพไม่เสร็จหรือสร้างไม่สำเร็จ กรุณาลองใหม่ (\"+(results.at(-1)?.status||\"NO_RESULT\")+\")\");return ready.generated[0];})() }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "c1664d44-804a-40e6-ac62-8a5f4dde05a6",
+      "name": "Download Final Mockup",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2600,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const buf=await this.helpers.getBinaryDataBuffer(0,'data');\nif(!buf?.length)throw new Error('MOCKUP_DOWNLOAD_FAILED');\nreturn [{json:{mockupImage:'data:'+($binary?.data?.mimeType||'image/png')+';base64,'+buf.toString('base64')}}];"
+      },
+      "id": "03168c65-4864-4c5b-82b9-159f16e70524",
+      "name": "Encode Final Mockup",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2820,
+        0
+      ],
+      "onError": "continueErrorOutput"
+    }
+  ],
+  "connections": {
+    "Prepare Step2 Raster V14": {
+      "main": [
+        [
+          {
+            "node": "Magnific Config V14",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save AI Error V68",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook - Business Card AI V14": {
+      "main": [
+        [
+          {
+            "node": "Create AI Job V55",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create AI Job V55": {
+      "main": [
+        [
+          {
+            "node": "Prepare Step2 Raster V14",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Respond Start V55",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Magnific Config V14": {
+      "main": [
+        [
+          {
+            "node": "Magnific Create Front 1 - Template Refined",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Magnific Create Front 1 - Template Refined": {
+      "main": [
+        [
+          {
+            "node": "Wait V8 1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save AI Error V68",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait V8 1": {
+      "main": [
+        [
+          {
+            "node": "Magnific Create Back 1 - Template Refined",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Magnific Create Back 1 - Template Refined": {
+      "main": [
+        [
+          {
+            "node": "Wait 90s for Magnific Results",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save AI Error V68",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 90s for Magnific Results": {
+      "main": [
+        [
+          {
+            "node": "Magnific Result Front 1 - Template Refined",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Magnific Result Front 1 - Template Refined": {
+      "main": [
+        [
+          {
+            "node": "Magnific Result Back 1 - Template Refined",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save AI Error V68",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Magnific Result Back 1 - Template Refined": {
+      "main": [
+        [
+          {
+            "node": "Download AI BG V59 1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save AI Error V68",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download AI BG V59 1": {
+      "main": [
+        [
+          {
+            "node": "Encode AI BG V59 1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save AI Error V68",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Encode AI BG V59 1": {
+      "main": [
+        [
+          {
+            "node": "Download AI BG V59 2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save AI Error V68",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download AI BG V59 2": {
+      "main": [
+        [
+          {
+            "node": "Encode AI BG V59 2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save AI Error V68",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Encode AI BG V59 2": {
+      "main": [
+        [
+          {
+            "node": "Aggregate Deterministic Designs",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save AI Error V68",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate Deterministic Designs": {
+      "main": [
+        [
+          {
+            "node": "Mockup V14 Create 1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save AI Error V68",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mockup V14 Create 1": {
+      "main": [
+        [
+          {
+            "node": "Wait 180s for V14 Mockups",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save AI Error V68",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 180s for V14 Mockups": {
+      "main": [
+        [
+          {
+            "node": "Mockup V14 Result 1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mockup V14 Result 1": {
+      "main": [
+        [
+          {
+            "node": "Download Final Mockup",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save AI Error V68",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Final Mockup": {
+      "main": [
+        [
+          {
+            "node": "Encode Final Mockup",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save AI Error V68",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Encode Final Mockup": {
+      "main": [
+        [
+          {
+            "node": "Build Whole Card + Real Mockups V14",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save AI Error V68",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Whole Card + Real Mockups V14": {
+      "main": [
+        [
+          {
+            "node": "Save AI Result V55",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save AI Error V68",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get AI Result V67": {
+      "main": [
+        [
+          {
+            "node": "Read AI Result V67",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read AI Result V67": {
+      "main": [
+        [
+          {
+            "node": "Respond AI Result V67",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "active": false,
+  "pinData": {},
+  "tags": []
+}

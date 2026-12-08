@@ -13,3 +13,9 @@ Image readiness: the three result requests poll the same task at 10-second inter
 Gray portrait removal also accepts short prompts such as `ลบพื้นหลังสีเทา` and `เอาพื้นสีเทาออก`. A targeted removal request uses only the current side as its image reference to avoid borrowing decorations from the opposite side, and explicitly requests localized inpainting. Negated requests and explicit card-background edits do not enter this portrait-removal branch.
 
 Artwork isolation: front/back generation and edit requests each receive only their own side image. Each result must be one flat card surface filling all four image edges; inset scenes, presentation frames and split tiles are excluded. Mockup generation remains a separate downstream request using the completed artwork pair. Run `node n8n/tests/full-bleed-artwork.cjs` to verify this contract for generation and edits.
+
+## Template Mockup only
+
+`template-mockup.json` mirrors the separate published workflow `ukzYtpoBAAGW64oz`.
+POST `/webhook/business-card-template-mockup-v1` accepts `jobId`, `frontPreviewImage`, and `backPreviewImage`. Poll GET `/webhook/business-card-template-mockup-v1-result?jobId=...` for `designs[0].mockupImage`.
+The ten inherited artwork-generation nodes are disabled passthroughs. The aggregate node sends the supplied card PNGs directly to the Mockup model. The browser always retains its original front/back PNGs; only the returned Mockup is displayed alongside them. Credentials remain configured in n8n and are not shipped to the browser.

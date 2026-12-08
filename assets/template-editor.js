@@ -165,9 +165,47 @@
   }));
     let previewBusy=false;
   const preview=document.createElement('dialog');preview.id='templateExactPreview';
-  preview.innerHTML='<form method="dialog"><h3>ภาพนามบัตรตาม Template</h3><button aria-label="ปิดตัวอย่าง Template">×</button></form><p>แสดงตามที่คุณจัดวางไว้ทั้งสองด้าน</p><div class="tm-exact-sides"></div><button type="button" class="tm-return-edit">กลับไปแก้ไข Template</button>';
+  preview.innerHTML='<form method="dialog"><h3>ภาพนามบัตรตาม Template</h3><button aria-label="ปิดตัวอย่าง Template">×</button></form><p>แสดงตามที่คุณจัดวางไว้ทั้งสองด้าน</p><div class="tm-exact-sides"></div><section class="tm-mockup"><h3>AI Mockup</h3><p class="tm-mockup-status" role="status"></p><div class="tm-mockup-output"></div></section><button type="button" class="tm-return-edit">กลับไปแก้ไข Template</button>';
   document.body.appendChild(preview);
   preview.querySelector('.tm-return-edit').addEventListener('click',()=>preview.close());
+  let mockupSequence=0,mockupCache=null;
+  async function generateMockup(output){
+    const sequence=++mockupSequence;
+    const status=preview.querySelector('.tm-mockup-status'),container=preview.querySelector('.tm-mockup-output');
+    container.replaceChildren();status.textContent='AI กำลังสร้าง Mockup จาก Template ของคุณ อาจใช้เวลาหลายนาที';
+    const front=output.find(x=>x.side==='front').src,back=output.find(x=>x.side==='back').src;
+    function show(src){
+      if(sequence!==mockupSequence)return;
+      status.textContent='Mockup จากภาพ Template ของคุณ';
+      const img=document.createElement('img'),link=document.createElement('a');img.src=src;img.alt='AI Mockup ของ Template';
+      link.href=src;link.download=templateId+'-mockup.png';link.textContent='ดาวน์โหลด Mockup';container.replaceChildren(img,link);
+    }
+    if(mockupCache?.front===front&&mockupCache?.back===back){show(mockupCache.src);return;}
+    const base='https://n8n.tks.co.th/webhook/business-card-template-mockup-v1';
+    const jobId='template-'+Date.now()+'-'+Math.random().toString(36).slice(2,10);
+    try{
+      try{
+        const res=await fetch(base,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jobId,clientJobId:jobId,frontPreviewImage:front,backPreviewImage:back,source:'NAMI Template',operation:'mockup-only'}),signal:AbortSignal.timeout(30000)});
+        if(!res.ok)throw new Error('เริ่มสร้าง Mockup ไม่สำเร็จ ('+res.status+')');
+      }catch(error){if(!['TimeoutError','AbortError','TypeError'].includes(error.name))throw error;}
+      const started=Date.now();
+      while(Date.now()-started<12*60*1000){
+        await new Promise(resolve=>setTimeout(resolve,4000));
+        if(sequence!==mockupSequence)return;
+        let result;
+        try{const res=await fetch(base+'-result?jobId='+encodeURIComponent(jobId)+'&_='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(20000)});if(!res.ok)continue;result=await res.json();}catch(error){continue;}
+        if(result.status==='error'||result.success===false)throw new Error(result.error||'สร้าง Mockup ไม่สำเร็จ');
+        if(result.status==='done'){
+          const src=result.designs?.[0]?.mockupImage;if(!src?.startsWith('data:image/'))throw new Error('ไม่ได้รับภาพ Mockup');
+          mockupCache={front,back,src};show(src);return;
+        }
+      }
+      throw new Error('สร้าง Mockup ใช้เวลานานกว่ากำหนด กรุณาลองใหม่');
+    }catch(error){
+      if(sequence!==mockupSequence)return;
+      status.textContent=error.message;const retry=document.createElement('button');retry.type='button';retry.textContent='ลองสร้าง Mockup อีกครั้ง';retry.addEventListener('click',()=>generateMockup(output));container.replaceChildren(retry);
+    }
+  }
   async function generateExact(){
     if(!active||previewBusy)return;
     previewBusy=true;
@@ -196,6 +234,7 @@
         figure.append(label,img,link);sides.appendChild(figure);
       }
       preview.showModal();
+      void generateMockup(output);
     }catch(error){showToast(error.message||'สร้างภาพ Template ไม่สำเร็จ');}
     finally{restoreEditorSnapshotSafely(snapshot);rememberEditorSnapshot(snapshotEditorState());previewBusy=false;button.disabled=false;button.textContent=oldText;}
   }

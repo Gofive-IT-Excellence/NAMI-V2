@@ -1,0 +1,11 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const workflow=JSON.parse(fs.readFileSync('n8n/template-mockup.json','utf8'));
+const node=name=>workflow.nodes.find(n=>n.name===name);
+const input={frontPreviewImage:'data:image/png;base64,EXACT_FRONT',backPreviewImage:'data:image/png;base64,EXACT_BACK'};
+const prepared=vm.runInNewContext('(function(){'+node('Prepare Step2 Raster V14').parameters.jsCode+'})()',{$json:{body:input}})[0].json;
+const images=vm.runInNewContext('(function(){'+node('Aggregate Deterministic Designs').parameters.jsCode+'})()',{$:()=>({first:()=>({json:prepared})})})[0].json.designImages;
+assert.equal(images[0],input.frontPreviewImage);assert.equal(images[1],input.backPreviewImage);
+for(const name of ['Magnific Create Front 1 - Template Refined','Magnific Create Back 1 - Template Refined','Wait V8 1','Wait 90s for Magnific Results','Magnific Result Front 1 - Template Refined','Magnific Result Back 1 - Template Refined','Download AI BG V59 1','Encode AI BG V59 1','Download AI BG V59 2','Encode AI BG V59 2'])assert.equal(node(name).disabled,true,name);
+assert(!node('Mockup V14 Create 1').disabled);
+assert.equal(node('Webhook - Business Card AI V14').parameters.path,'business-card-template-mockup-v1');
+console.log('PASS: exact front/back bytes feed AI Mockup; artwork redesign steps disabled');
