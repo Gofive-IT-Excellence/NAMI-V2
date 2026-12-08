@@ -44,3 +44,5 @@ body:not(.intro-active) .template-preview-card.template-image-card{padding:0!imp
 .tm-mockup{margin-top:28px;padding-top:24px;border-top:1px solid #dce5ed}.tm-mockup-output img{display:block;width:100%;max-height:680px;object-fit:contain;border-radius:12px}.tm-mockup-output a,.tm-mockup-output button{display:inline-block;margin-top:16px;padding:10px 16px;border:0;border-radius:10px;background:#00bfb3;color:#fff;text-decoration:none;font:inherit;cursor:pointer}
 
 .tm-mockup-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}.tm-generate-mockup{border:0;border-radius:12px;padding:14px 22px;background:#00bfb3;color:white;font:inherit;font-weight:700;cursor:pointer}.tm-generate-mockup:disabled{opacity:.65;cursor:wait}.tm-mockup-status{min-height:24px}
+
+.tm-unified-settings[hidden]{display:none!important}.tm-return-manual{display:block;width:100%;padding:12px;margin:0 0 18px;border:1px solid #00bfb3;border-radius:10px;background:#effcf9;color:#008b83;font:inherit;font-weight:600;cursor:pointer}

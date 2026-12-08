@@ -3,7 +3,7 @@
   const api=window.NAMI_EDITABLE_TEMPLATES,section=document.getElementById('studio'),editor=document.getElementById('studioEditor');
   if(!api||!section||!editor)return;
   let active=false,templateId='sky',data={...api.defaults},logoHref=api.defaultLogo,restoring=false,uploadSequence=0,chooseSequence=0;
-  let templateSnapshot=null;
+  let templateSnapshot=null,manualSnapshot=null;
   const canvasWrap=editor.querySelector('.canvas-wrap');
   const panel=document.getElementById('templateWorkspace'),host=document.getElementById('templateCanvasHost'),select=document.getElementById('editableTemplateSelect'),form=document.getElementById('templateFields');
   const help=document.getElementById('templateModeHelp');
@@ -18,6 +18,7 @@
   [...settings.children].filter(el=>el!==heading&&el!==picker&&el.tagName!=='P').forEach(el=>details.appendChild(el));
   details.appendChild(settings.querySelector('.tm-note'));
   settings.appendChild(details);settings.classList.add('tm-unified-settings');
+  const manualButton=document.createElement('button');manualButton.type='button';manualButton.className='tm-return-manual';manualButton.textContent='← กลับไปออกแบบเอง';manualButton.addEventListener('click',exit);settings.insertBefore(manualButton,heading);
   editor.querySelector('.left-settings').insertBefore(settings,editor.querySelector('.left-settings').children[1]);
   const emptyOption=document.createElement('option');emptyOption.value='';emptyOption.textContent='เลือก Template';select.appendChild(emptyOption);select.value='';
   const labels={name:'ชื่อ–นามสกุล',title:'ตำแหน่ง',company:'ชื่อบริษัท / แบรนด์',tagline:'คำอธิบายแบรนด์',phone:'เบอร์โทรศัพท์',email:'อีเมล',website:'เว็บไซต์',address:'ที่อยู่'};
@@ -72,7 +73,7 @@
     finishChange();
   }
   function updateMode(){
-    section.dataset.workflowMode=active?'template':'ai';panel.hidden=true;details.hidden=!active;
+    section.dataset.workflowMode=active?'template':'ai';panel.hidden=true;details.hidden=!active;settings.hidden=!active;
     const step=document.querySelector('[data-editor-step="3"]');
     step.querySelector('span').innerHTML=active?'Template<small>Preview</small>':'AI<small>Design</small>';
     step.setAttribute('aria-label',active?'3. Template Preview':'3. AI Design');
@@ -83,6 +84,7 @@
   }
   function enter(){
     if(active)return;
+    manualSnapshot=snapshotEditorState();
     setEditorStep('1');active=true;
     if(templateSnapshot){restoreEditorSnapshotSafely(copy(templateSnapshot));}else choose(templateId,'front');
     updateMode();syncInputs();requestAnimationFrame(()=>{updateCardDisplaySize();render();});
@@ -90,7 +92,9 @@
   function exit(){
     if(!active)return;
     saveActiveSide({allowEmpty:true});templateSnapshot=snapshotEditorState();active=false;
-    updateMode();setEditorStep('1');rememberEditorSnapshot(snapshotEditorState());requestAnimationFrame(updateCardDisplaySize);
+    updateMode();
+    if(manualSnapshot)restoreEditorSnapshotSafely(copy(manualSnapshot));
+    setEditorStep('1');rememberEditorSnapshot(snapshotEditorState());requestAnimationFrame(updateCardDisplaySize);
   }
   async function choose(id,side='front'){
     if(!active){templateId=id;enter();return choose(id,side);}
