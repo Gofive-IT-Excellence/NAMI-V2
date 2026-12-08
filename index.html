@@ -6995,10 +6995,11 @@ document.addEventListener("DOMContentLoaded", function(){
       saveActiveSide();
       activeSide = side;
       if (!sideStates[side]) {
+        const sourceLogo=(sideStates.front||[]).find(e=>e.type==='image'&&e.role==='logo');
+        const backLogo=sourceLogo?{...copy(sourceLogo),id:uid(),x:currentCardWidth*.34,y:currentCardHeight*.25,w:currentCardWidth*.32,h:currentCardHeight*.5}:null;
         sideStates[side] = side === "back" ? [
           { id: uid(), type:"rect", role:"card-bg", x:0,y:0,w:currentCardWidth,h:currentCardHeight,fill:"#17263e",opacity:1 },
-          { id: uid(), type:"text", x:100,y:225,w:currentCardWidth-200,h:80,text:"YOUR LOGO",fill:"#ffffff",fontSize:58,fontFamily:THAI_FONT,weight:600,align:"center",opacity:1 },
-          { id: uid(), type:"text", x:160,y:325,w:currentCardWidth-320,h:44,text:"www.yourwebsite.com",fill:"#baf7ef",fontSize:28,fontFamily:THAI_FONT,weight:400,align:"center",opacity:1 }
+          ...(backLogo?[backLogo]:[])
         ] : [];
       }
       elements = copy(sideStates[side]);
