@@ -28,6 +28,7 @@
       const c=document.createElement('canvas');c.width=W;c.height=H;const ctx=c.getContext('2d');ctx.fillStyle='#f7fafc';ctx.fillRect(0,0,W,H);
       // Restrict AI texture to a decorative edge so its pixels cannot alter customer content.
       if(textures?.[side]){try{const bg=await load(textures[side]);ctx.save();ctx.beginPath();ctx.rect(0,H-48,W,48);ctx.clip();ctx.globalAlpha=.22;ctx.drawImage(bg,0,0,W,H);ctx.restore();}catch{}}
+      ctx.save();ctx.globalAlpha=.08;ctx.fillStyle=accent;ctx.beginPath();ctx.moveTo(W-240,0);ctx.lineTo(W,0);ctx.lineTo(W,240);ctx.closePath();ctx.fill();ctx.restore();
       ctx.fillStyle='#12283a';ctx.fillRect(0,H-22,W,22);ctx.fillStyle=accent;ctx.fillRect(0,H-22,W*.24,22);
       if(side==='front'){
         ctx.fillStyle=accent;ctx.fillRect(64,62,44,5);
@@ -54,7 +55,7 @@
     const base='https://n8n.tks.co.th/webhook/business-card-template-mockup-v1',id='ai-layout-'+Date.now()+'-'+Math.random().toString(36).slice(2,9);
     status?.('กำลังสร้าง Mockup จากการ์ดที่จัดวางข้อมูลจริงแล้ว');
     try{const res=await fetch(base,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jobId:id,clientJobId:id,frontPreviewImage:pair.front,backPreviewImage:pair.back,source:'NAMI AI Design',operation:'mockup-only'}),signal:AbortSignal.timeout(30000)});if(!res.ok)throw new Error('ส่งภาพ Mockup ไม่สำเร็จ');}catch(e){if(!['TimeoutError','AbortError','TypeError'].includes(e.name))throw e;}
-    const start=Date.now();while(Date.now()-start<720000){await new Promise(r=>setTimeout(r,4000));let result;try{const res=await fetch(base+'-result?jobId='+encodeURIComponent(id)+'&_='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(20000)});if(!res.ok)continue;result=await res.json();}catch{continue;}
+    const start=Date.now();while(Date.now()-start<240000){await new Promise(r=>setTimeout(r,4000));status?.('AI กำลังสร้าง Mockup · '+Math.floor((Date.now()-start)/1000)+' วินาที · การ์ดพร้อมใช้งานแล้ว');let result;try{const res=await fetch(base+'-result?jobId='+encodeURIComponent(id)+'&_='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(20000)});if(!res.ok)continue;result=await res.json();}catch{continue;}
       if(result.status==='error'||result.success===false)throw new Error(result.error||'สร้าง Mockup ไม่สำเร็จ');
       if(result.status==='done'){const src=result.designs?.[0]?.mockupImage;if(!src?.startsWith('data:image/'))throw new Error('ไม่ได้รับ Mockup');return src;}
     }throw new Error('สร้าง Mockup ใช้เวลานานเกินกำหนด');

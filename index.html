@@ -8893,8 +8893,40 @@ Not: "These are four templates where my logo was inserted."`;
     }
   }
 
+  async function generateComposedDesign(){
+    if(busy)return;
+    busy=true;const button=document.getElementById('aiRegenerateBtn');
+    if(button){button.disabled=true;button.textContent='กำลังจัดวางนามบัตร...';}
+    try{
+      sessionStorage.removeItem(V65_JOB_STORAGE_KEY);sessionStorage.removeItem('nami-ai-composition-mode');
+      const pair=await window.NAMI_AI_LAYOUT.compose(getSource(),null,document.getElementById('aiColorValue')?.textContent?.trim());
+      const design=normalize({id:'exact-'+Date.now(),name:'แบบแนะนำ',artBackground:pair.front,artBackgroundBack:pair.back,mockupImage:''},0);
+      designs=[design];savedPreviewDesign=null;active=0;generated=true;generatedFingerprint=designFingerprint();
+      hideAiCreating();paintAll();
+      const createMockup=async()=>{
+        const container=document.getElementById('aiMockup');
+        const status=document.createElement('p');status.setAttribute('role','status');status.style.cssText='padding:32px;text-align:center;color:#506577';
+        container.className='ai-mockup';container.replaceChildren(status);
+        try{
+          design.mockupImage=await window.NAMI_AI_LAYOUT.mockup(pair,message=>{status.textContent=message;});
+          if(currentAiPreviewDesign()?.id===design.id)paintMain();
+        }catch(error){
+          if(currentAiPreviewDesign()?.id!==design.id)return;
+          status.textContent='สร้าง Mockup ยังไม่สำเร็จ · การ์ดทั้งสองด้านพร้อมใช้งานแล้ว';
+          const retry=document.createElement('button');retry.type='button';retry.textContent='✦ ลองสร้าง AI Mockup อีกครั้ง';
+          retry.addEventListener('click',()=>{void createMockup();});container.append(retry);
+          console.warn('AI mockup failed; exact cards preserved',error);
+        }
+      };
+      void createMockup();
+      if(typeof showToast==='function')showToast('จัดวางนามบัตรแล้ว · AI กำลังสร้าง Mockup แยกให้');
+    }catch(error){hideAiCreating();if(typeof showToast==='function')showToast(error.message||'จัดวางนามบัตรไม่สำเร็จ');}
+    finally{busy=false;if(button){button.disabled=false;button.textContent='⟳ สร้างใหม่';}}
+  }
+
   async function generate(resumeJobId="",editPrompt=""){
     if(window.NAMI_TEMPLATE_MODE?.active&&!resumeJobId){return window.NAMI_TEMPLATE_MODE.generateExact();}
+    if(window.NAMI_AI_LAYOUT && (window.NAMI_AI_LAYOUT.shouldCompose(editPrompt)||resumeJobId&&sessionStorage.getItem('nami-ai-composition-mode'))){return generateComposedDesign();}
     if(busy)return;
     const referenceDesign=editPrompt&&(generated||savedPreviewDesign)?clone(currentAiPreviewDesign()):null;
     busy=true;
@@ -10778,7 +10810,7 @@ Not: "These are four templates where my logo was inserted."`;
 @media(max-width:900px){.ai-prompt-form{grid-template-columns:1fr auto}.ai-prompt-form label{grid-column:1/-1}.ai-prompt-form p{grid-column:1/-1}}
 @media(max-width:540px){.ai-prompt-form{grid-template-columns:1fr}.ai-prompt-form button{width:100%}.ai-prompt-form p{grid-column:1}}
 </style>
-<script src="assets/ai-layout.a2de64176413.js"></script>
+<script src="assets/ai-layout.0f5e1e5474fe.js"></script>
 <script src="assets/artwork-normalizer.2b7d1db6c901.js"></script>
 <script src="assets/template-backgrounds.js?v=20261203-original-bg"></script>
 <script src="assets/additional-templates.js?v=20261204-paired-info"></script>
