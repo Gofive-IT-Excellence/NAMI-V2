@@ -2743,6 +2743,10 @@ body{
 (function () {
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 
+  const returning=performance.getEntriesByType('navigation')[0]?.type==='back_forward';
+  if(returning)return;
+  let navigationStarted=false;
+  window.addEventListener('click',()=>{navigationStarted=true;},{capture:true,once:true});
   // A normal fresh open should always start at the landing page.
   // Keep #top, but remove stale editor/section hashes such as #studio.
   try {
@@ -2752,6 +2756,7 @@ body{
   } catch (e) {}
 
   function hardTop() {
+    if(navigationStarted)return;
     try {
       window.scrollTo(0, 0);
       document.documentElement.scrollTop = 0;
@@ -2782,7 +2787,8 @@ body{
     });
   }, { once: true });
 
-  window.addEventListener("pageshow", function () {
+  window.addEventListener("pageshow", function (event) {
+    if(event.persisted)return;
     hardTop();
     setTimeout(hardTop, 50);
     setTimeout(hardTop, 300);
@@ -10816,7 +10822,8 @@ Not: "These are four templates where my logo was inserted."`;
 <script src="assets/template-backgrounds.js?v=20261203-original-bg"></script>
 <script src="assets/additional-templates.js?v=20261204-paired-info"></script>
 <script src="assets/editable-templates.272641ba6586.js"></script>
-<script src="assets/editor-back.js?v=20261204-unified-editor"></script>
+<style>.template-preview-card[hidden]{display:none!important}</style>
+<script src="assets/editor-back.js?v=20261208-navigation-state"></script>
 <script src="assets/template-editor.3ffd30839e84.js"></script>
 
 <style id="nami-gallery-full-frame">
