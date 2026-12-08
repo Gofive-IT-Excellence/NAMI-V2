@@ -165,18 +165,22 @@
   }));
     let previewBusy=false;
   const preview=document.createElement('dialog');preview.id='templateExactPreview';
-  preview.innerHTML='<form method="dialog"><h3>ภาพนามบัตรตาม Template</h3><button aria-label="ปิดตัวอย่าง Template">×</button></form><p>แสดงตามที่คุณจัดวางไว้ทั้งสองด้าน</p><div class="tm-exact-sides"></div><section class="tm-mockup"><h3>AI Mockup</h3><p class="tm-mockup-status" role="status"></p><div class="tm-mockup-output"></div></section><button type="button" class="tm-return-edit">กลับไปแก้ไข Template</button>';
+  preview.innerHTML='<form method="dialog"><h3>ภาพนามบัตรตาม Template</h3><button aria-label="ปิดตัวอย่าง Template">×</button></form><p>แสดงตามที่คุณจัดวางไว้ทั้งสองด้าน</p><div class="tm-exact-sides"></div><section class="tm-mockup"><div class="tm-mockup-heading"><h3>AI Mockup</h3><button type="button" class="tm-generate-mockup">✦ AI สร้าง Mockup</button></div><p class="tm-mockup-status" role="status"></p><div class="tm-mockup-output"></div></section><button type="button" class="tm-return-edit">กลับไปแก้ไข Template</button>';
   document.body.appendChild(preview);
   preview.querySelector('.tm-return-edit').addEventListener('click',()=>preview.close());
-  let mockupSequence=0,mockupCache=null;
+  let mockupSequence=0,mockupCache=null,mockupOutput=null;
+  const mockupButton=preview.querySelector('.tm-generate-mockup');
+  mockupButton.addEventListener('click',()=>{if(mockupOutput)void generateMockup(mockupOutput);});
   async function generateMockup(output){
     const sequence=++mockupSequence;
     const status=preview.querySelector('.tm-mockup-status'),container=preview.querySelector('.tm-mockup-output');
-    container.replaceChildren();status.textContent='AI กำลังสร้าง Mockup จาก Template ของคุณ อาจใช้เวลาหลายนาที';
+    mockupButton.disabled=true;mockupButton.textContent='✦ AI กำลังสร้าง Mockup...';
+    container.replaceChildren();status.textContent='กำลังส่ง Template ให้ AI สร้างภาพ Mockup กรุณารอสักครู่';
     const front=output.find(x=>x.side==='front').src,back=output.find(x=>x.side==='back').src;
     function show(src){
       if(sequence!==mockupSequence)return;
-      status.textContent='Mockup จากภาพ Template ของคุณ';
+      mockupButton.disabled=false;mockupButton.textContent='✦ ดู Mockup ที่สร้างแล้ว';
+      status.textContent='สร้าง Mockup สำเร็จแล้ว ดาวน์โหลดภาพได้ด้านล่าง';
       const img=document.createElement('img'),link=document.createElement('a');img.src=src;img.alt='AI Mockup ของ Template';
       link.href=src;link.download=templateId+'-mockup.png';link.textContent='ดาวน์โหลด Mockup';container.replaceChildren(img,link);
     }
@@ -192,6 +196,7 @@
       while(Date.now()-started<12*60*1000){
         await new Promise(resolve=>setTimeout(resolve,4000));
         if(sequence!==mockupSequence)return;
+        status.textContent='AI กำลังสร้าง Mockup · ผ่านไป '+Math.floor((Date.now()-started)/1000)+' วินาที (ภาพ Template หน้า–หลังยังคงเดิม)';
         let result;
         try{const res=await fetch(base+'-result?jobId='+encodeURIComponent(jobId)+'&_='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(20000)});if(!res.ok)continue;result=await res.json();}catch(error){continue;}
         if(result.status==='error'||result.success===false)throw new Error(result.error||'สร้าง Mockup ไม่สำเร็จ');
@@ -203,6 +208,7 @@
       throw new Error('สร้าง Mockup ใช้เวลานานกว่ากำหนด กรุณาลองใหม่');
     }catch(error){
       if(sequence!==mockupSequence)return;
+      mockupButton.disabled=false;mockupButton.textContent='✦ AI สร้าง Mockup อีกครั้ง';
       status.textContent=error.message;const retry=document.createElement('button');retry.type='button';retry.textContent='ลองสร้าง Mockup อีกครั้ง';retry.addEventListener('click',()=>generateMockup(output));container.replaceChildren(retry);
     }
   }
@@ -234,7 +240,10 @@
         figure.append(label,img,link);sides.appendChild(figure);
       }
       preview.showModal();
-      void generateMockup(output);
+      mockupSequence++;mockupOutput=output;
+      mockupButton.disabled=false;mockupButton.textContent='✦ AI สร้าง Mockup';
+      preview.querySelector('.tm-mockup-status').textContent='กด “AI สร้าง Mockup” เพื่อให้ AI สร้างภาพจำลองจาก Template ทั้งสองด้าน';
+      preview.querySelector('.tm-mockup-output').replaceChildren();
     }catch(error){showToast(error.message||'สร้างภาพ Template ไม่สำเร็จ');}
     finally{restoreEditorSnapshotSafely(snapshot);rememberEditorSnapshot(snapshotEditorState());previewBusy=false;button.disabled=false;button.textContent=oldText;}
   }
