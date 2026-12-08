@@ -1,0 +1,12 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const drawn=[],images=[],posts=[];
+const context={window:{},document:{fonts:{ready:Promise.resolve()},createElement(){return {getContext(){return {fillRect(){},beginPath(){},rect(){},roundRect(){},clip(){},save(){},restore(){},measureText(t){return {width:t.length*15}},fillText(t){drawn.push(t)},drawImage(im){images.push(im.src)}}},toDataURL(){return 'data:image/png;base64,EXACT_'+drawn.length}}}},Image:class{set src(v){this._src=v;this.width=200;this.height=120;queueMicrotask(()=>this.onload())}get src(){return this._src}},setTimeout:r=>{queueMicrotask(r)},AbortSignal,Math,Date,fetch:async(url,options)=>{if(options?.method==='POST'){posts.push(JSON.parse(options.body));return {ok:true}}return {ok:true,json:async()=>({status:'done',designs:[{mockupImage:'data:image/png;base64,MOCKUP'}]})}}};
+vm.runInNewContext(fs.readFileSync('assets/ai-layout.js','utf8'),context);
+(async()=>{const api=context.window.NAMI_AI_LAYOUT;
+ assert(api.shouldCompose('ขอ Design ให้สวยกว่านี้'));assert(!api.shouldCompose('ลบพื้นหลังรูป'));assert(!api.shouldCompose('ลบพื้นหลังรูปให้สวย'));
+ const pair=await api.compose({name:'ภาสกร ภู่ระหงษ์',role:'Graphic Design',contacts:'real@company.co.th\n08 1234 5678',extras:[],logoSrc:'data:image/png;base64,EXACT_LOGO',profileSrc:'data:image/png;base64,EXACT_PERSON'},null,'#00bfb3');
+ assert(drawn.includes('ภาสกร ภู่ระหงษ์'));assert(drawn.includes('Graphic Design'));assert(drawn.includes('real@company.co.th'));assert(!drawn.some(t=>/YOUR LOGO|STUDIO|stacked vertically/.test(t)));
+ assert.equal(images.filter(x=>x.endsWith('EXACT_LOGO')).length,2);assert.equal(images.filter(x=>x.endsWith('EXACT_PERSON')).length,1);
+ await api.mockup(pair);assert.equal(posts[0].frontPreviewImage,pair.front);assert.equal(posts[0].backPreviewImage,pair.back);
+ console.log('PASS: exact Thai text and original assets render on correct sides; mockup receives composed artwork');
+})().catch(e=>{console.error(e);process.exitCode=1});

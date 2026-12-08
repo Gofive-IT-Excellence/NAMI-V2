@@ -4,7 +4,7 @@ import hashlib,re
 root=Path(__file__).resolve().parents[1]
 page=root/'index.html'
 html=page.read_text()
-for name in ['editable-templates.js','template-editor.js','template-editor.css','artwork-normalizer.js']:
+for name in ['editable-templates.js','template-editor.js','template-editor.css','artwork-normalizer.js','ai-layout.js']:
     source=root/'assets'/name
     content=source.read_bytes()
     stem,ext=name.rsplit('.',1)
