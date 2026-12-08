@@ -14,7 +14,7 @@
   details.appendChild(summary);
   const picker=settings.querySelector('label.tm-field');
   const heading=settings.querySelector('h3');heading.textContent='Template';
-  settings.querySelector(':scope > p').textContent='เลือกแบบ แล้วแก้ไขบนการ์ด หรือใช้ AI Design ต่อได้';
+  settings.querySelector(':scope > p').textContent='เลือกแบบและแก้ไขบนการ์ด แล้วกด Generate เพื่อสร้างภาพตาม Template';
   [...settings.children].filter(el=>el!==heading&&el!==picker&&el.tagName!=='P').forEach(el=>details.appendChild(el));
   details.appendChild(settings.querySelector('.tm-note'));
   settings.appendChild(details);settings.classList.add('tm-unified-settings');
@@ -73,6 +73,9 @@
   }
   function updateMode(){
     section.dataset.workflowMode=active?'template':'ai';panel.hidden=true;details.hidden=!active;
+    const step=document.querySelector('[data-editor-step="3"]');
+    step.querySelector('span').innerHTML=active?'Template<small>Preview</small>':'AI<small>Design</small>';
+    step.setAttribute('aria-label',active?'3. Template Preview':'3. AI Design');
     document.getElementById('templateQrField').hidden=templateId!=='sky'&&api.definitions.find(d=>d.id===templateId)?.layout!=='reference';select.value=active?templateId:'';
     const selected=api.definitions.find(d=>d.id===templateId);
     help.textContent=`คู่ ${String(selected.pairNumber).padStart(2,'0')} · ภาพ ${selected.referenceCards.join('–')} · แก้ข้อความ โลโก้ และสลับด้านได้`;
@@ -160,7 +163,43 @@
   document.querySelectorAll('.template-filters button').forEach(b=>b.addEventListener('click',()=>{
     const category=b.textContent.trim();document.querySelectorAll('.template-filters button').forEach(x=>x.classList.toggle('is-active',x===b));document.querySelectorAll('.template-preview-card').forEach((card,i)=>{card.hidden=category!=='All'&&api.definitions[Math.floor(i/2)]?.category!==category;});
   }));
-    function release(){active=false;templateSnapshot=null;updateMode();}
+    let previewBusy=false;
+  const preview=document.createElement('dialog');preview.id='templateExactPreview';
+  preview.innerHTML='<form method="dialog"><h3>ภาพนามบัตรตาม Template</h3><button aria-label="ปิดตัวอย่าง Template">×</button></form><p>แสดงตามที่คุณจัดวางไว้ทั้งสองด้าน</p><div class="tm-exact-sides"></div><button type="button" class="tm-return-edit">กลับไปแก้ไข Template</button>';
+  document.body.appendChild(preview);
+  preview.querySelector('.tm-return-edit').addEventListener('click',()=>preview.close());
+  async function generateExact(){
+    if(!active||previewBusy)return;
+    previewBusy=true;
+    const button=document.getElementById('generateImageBtn'),oldText=button.textContent;
+    button.disabled=true;button.textContent='กำลังสร้างภาพ...';
+    saveActiveSide({allowEmpty:true});
+    const snapshot=snapshotEditorState();
+    const W=currentCardWidth,H=currentCardHeight;
+    try{
+      await document.fonts.ready;
+      const output=[];
+      for(const side of ['front','back']){
+        elements=copy(snapshot.sideStates[side]||[]);activeSide=side;selectedId=null;selectedIds=new Set();render();
+        const svg=card.cloneNode(true);svg.querySelector('#ui')?.replaceChildren();
+        svg.setAttribute('xmlns','http://www.w3.org/2000/svg');svg.setAttribute('width',W);svg.setAttribute('height',H);
+        const image=new Image();
+        await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error('สร้างภาพ Template ไม่สำเร็จ'));image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg));});
+        const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;canvas.getContext('2d').drawImage(image,0,0,W,H);
+        output.push({side,src:canvas.toDataURL('image/png')});
+      }
+      const sides=preview.querySelector('.tm-exact-sides');sides.replaceChildren();
+      for(const {side,src} of output){
+        const figure=document.createElement('figure'),label=document.createElement('figcaption'),img=document.createElement('img'),link=document.createElement('a');
+        label.textContent=side==='front'?'ด้านหน้า':'ด้านหลัง';img.src=src;img.alt=label.textContent+'ตาม Template';
+        link.href=src;link.download=templateId+'-'+side+'.png';link.textContent='ดาวน์โหลด PNG '+label.textContent;
+        figure.append(label,img,link);sides.appendChild(figure);
+      }
+      preview.showModal();
+    }catch(error){showToast(error.message||'สร้างภาพ Template ไม่สำเร็จ');}
+    finally{restoreEditorSnapshotSafely(snapshot);rememberEditorSnapshot(snapshotEditorState());previewBusy=false;button.disabled=false;button.textContent=oldText;}
+  }
+  function release(){active=false;templateSnapshot=null;updateMode();}
   updateMode();
-  window.NAMI_TEMPLATE_MODE={get active(){return active;},enter,exit,choose,syncFromCanvas,release};
+  window.NAMI_TEMPLATE_MODE={get active(){return active;},enter,exit,choose,syncFromCanvas,release,generateExact};
 })();
