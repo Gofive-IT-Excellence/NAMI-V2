@@ -30,7 +30,7 @@
     async function raster(layers){const c=document.createElement('canvas');c.width=W;c.height=H;const cx=c.getContext('2d');for(const e of layers){if(e.type==='rect'){cx.fillStyle=e.fill;cx.fillRect(e.x,e.y,e.w,e.h);}else if(e.type==='text'){cx.fillStyle=e.fill;cx.font=`${e.weight} ${e.fontSize}px Prompt`;cx.fillText(e.text,e.x,e.y,e.w);}else{cx.drawImage(imageCache.get(e.href)||await load(e.href),e.x,e.y,e.w,e.h);}}return c.toDataURL('image/png');}
     const pair={front:await raster(front),back:await raster(back)};
     const c=document.createElement('canvas');c.width=1600;c.height=1200;const cx=c.getContext('2d'),g=cx.createLinearGradient(0,0,1600,1200);g.addColorStop(0,'#f1ece3');g.addColorStop(1,'#cbbca4');cx.fillStyle=g;cx.fillRect(0,0,1600,1200);
-    for(const [src,x,y,angle] of [[pair.back,650,690,.10],[pair.front,160,140,-.10]]){cx.save();cx.translate(x,y);cx.rotate(angle);cx.shadowColor='rgba(25,28,32,.28)';cx.shadowBlur=28;cx.shadowOffsetY=20;cx.fillStyle='#fff';cx.fillRect(-4,-4,908,523);cx.shadowColor='transparent';cx.drawImage(await load(src),0,0,900,900/1.75);cx.restore();}
+    for(const [src,x,y,angle] of [[pair.back,590,580,.10],[pair.front,160,140,-.10]]){cx.save();cx.translate(x,y);cx.rotate(angle);cx.shadowColor='rgba(25,28,32,.28)';cx.shadowBlur=28;cx.shadowOffsetY=20;cx.fillStyle='#fff';cx.fillRect(-4,-4,908,523);cx.shadowColor='transparent';cx.drawImage(await load(src),0,0,900,900/1.75);cx.restore();}
     return {...pair,mockup:c.toDataURL('image/png'),layers:{front,back}};
   }
   window.NAMI_SAFE_DESIGN={build};
