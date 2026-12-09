@@ -2338,6 +2338,7 @@
 
 .right-settings #panel{margin-top:12px}.right-settings #panel .row{gap:8px}.right-settings textarea{min-height:72px}
 .hidden-tools{display:none!important}
+.manual-insert-tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}.manual-insert-tools button{padding:10px 12px;border:1px solid #d6e3ec;border-radius:10px;background:#fff;color:#17263e;font:inherit;cursor:pointer}.editor-section[data-editor-mode="image"] .manual-insert-tools{display:none}
 .editor-section[data-editor-mode="text"] .upload-menu,
 .editor-section[data-editor-mode="text"] .background-menu,
 .editor-section[data-editor-mode="text"] .generate-card-btn{display:none!important}
@@ -4913,8 +4914,13 @@ document.addEventListener("DOMContentLoaded", function(){
             <div class="row"><div class="compact-field"><label for="xPos">X</label><input id="xPos" type="number"></div><div class="compact-field"><label for="yPos">Y</label><input id="yPos" type="number"></div></div>
             <div class="compact-field"><label>การจัดวาง</label><div class="align-row"><button id="alignLeft" class="is-active" type="button">≡</button><button id="alignCenter" type="button">≣</button><button id="alignRight" type="button">≡</button><button id="alignMiddle" type="button" title="จัดกึ่งกลางแนวตั้ง">↕</button></div></div>
           </div>
+          <div class="manual-insert-tools" aria-label="เพิ่มองค์ประกอบบนการ์ด">
+            <button id="addText" type="button" data-i18n="addText">T ข้อความ</button>
+            <button id="addLine" type="button" data-i18n="addLine">/ เส้น</button>
+            <button id="addRect" type="button" data-i18n="addShape">□ รูปทรง</button>
+            <button id="addCircle" type="button" data-i18n="addCircle">○ วงกลม</button>
+          </div>
           <div class="hidden-tools">
-            <button id="addText"></button><button id="addLine"></button><button id="addRect"></button><button id="addCircle"></button>
             <input id="imageUpload" type="file" accept="image/*"><div id="swatches"></div>
             <button data-template="thai-clean"></button><button data-template="thai-bright"></button><button data-template="thai-dark"></button>
           </div>
@@ -6557,6 +6563,10 @@ document.addEventListener("DOMContentLoaded", function(){
     }
     function syncBackgroundRadiusControls() {
       const bg = cardBackground();
+      const colorInput=document.getElementById('cardBgColor');
+      if(colorInput&&document.activeElement!==colorInput&&/^#[0-9a-f]{6}$/i.test(bg?.fill||''))colorInput.value=bg.fill;
+      const opacityInput=document.getElementById('cardBgOpacity');
+      if(opacityInput&&document.activeElement!==opacityInput)opacityInput.value=Math.round((bg?.opacity??1)*100);
       const radius = Math.round(bg?.role === "card-bg" || bg?.role === "card-bg-image" ? Number(bg.radius || 0) : currentBackgroundRadius());
       ["cardBgRadius", "cardBgRadiusValue"].forEach(id => {
         const input = document.getElementById(id);
@@ -6565,10 +6575,12 @@ document.addEventListener("DOMContentLoaded", function(){
     }
     function setBackgroundLocked(nextLocked) {
       const targets = backgroundTargets();
+      const selectedElement=selected();
+      if(!nextLocked&&selectedElement?.locked&&!targets.includes(selectedElement))targets.push(selectedElement);
       if (!targets.length) return;
       pushHistory();
       targets.forEach(el => {
-        fitBackgroundToCard(el);
+        if(isBackgroundElement(el))fitBackgroundToCard(el);
         el.locked = nextLocked;
       });
       render();
@@ -7001,11 +7013,9 @@ document.addEventListener("DOMContentLoaded", function(){
       saveActiveSide();
       activeSide = side;
       if (!sideStates[side]) {
-        const sourceLogo=(sideStates.front||[]).find(e=>e.type==='image'&&e.role==='logo');
-        const backLogo=sourceLogo?{...copy(sourceLogo),id:uid(),x:currentCardWidth*.34,y:currentCardHeight*.25,w:currentCardWidth*.32,h:currentCardHeight*.5}:null;
+        // Manual backs start blank. Uploaded front assets are never copied or locked here.
         sideStates[side] = side === "back" ? [
-          { id: uid(), type:"rect", role:"card-bg", x:0,y:0,w:currentCardWidth,h:currentCardHeight,fill:"#17263e",opacity:1 },
-          ...(backLogo?[backLogo]:[])
+          { id: uid(), type:"rect", role:"card-bg", x:0,y:0,w:currentCardWidth,h:currentCardHeight,fill:"#ffffff",opacity:1,locked:false }
         ] : [];
       }
       elements = copy(sideStates[side]);
