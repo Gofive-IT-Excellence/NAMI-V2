@@ -7020,10 +7020,7 @@ document.addEventListener("DOMContentLoaded", function(){
     function manualBackGuide(){
       const sx=currentCardWidth/1050,sy=currentCardHeight/600;
       return [
-        {text:'Your Company',x:90,y:150,w:870,h:64,fontSize:42,weight:600},
-        {text:'Your Tagline / Services',x:90,y:235,w:870,h:48,fontSize:26,weight:400},
-        {text:'www.yourbrand.co.th',x:90,y:420,w:870,h:44,fontSize:26,weight:400},
-        {text:'hello@brand.co.th  |  08 1234 5678',x:90,y:478,w:870,h:44,fontSize:24,weight:400}
+        {text:'www.yourbrand.co.th',x:90,y:420,w:870,h:44,fontSize:26,weight:400}
       ].map(el=>({...el,id:uid(),type:'text',role:'manual-back-guide',x:el.x*sx,y:el.y*sy,w:el.w*sx,h:el.h*sy,fontSize:el.fontSize*Math.min(sx,sy),fontFamily:THAI_FONT,fill:'#17263e',align:'left',opacity:1,locked:false,manualBackEdited:true}));
     }
     document.getElementById('guideManualBack').addEventListener('click',()=>{
@@ -7033,6 +7030,11 @@ document.addEventListener("DOMContentLoaded", function(){
       pushHistory();const guide=manualBackGuide();elements.push(...guide);selectOnly(guide[0].id);saveActiveSide();render();rememberEditorSnapshot(snapshotEditorState());showToast('คลิกข้อความบนด้านหลังเพื่อแก้ไข แล้วลากจัดตำแหน่งได้');
     });
     function migrateLegacyManualBack(){
+      if(activeSide==='back'&&!window.NAMI_TEMPLATE_MODE?.active){
+        const removed=new Set(['Your Company','Your Tagline / Services','hello@brand.co.th  |  08 1234 5678']);
+        elements=elements.filter(el=>!(el.role==='manual-back-guide'&&removed.has(el.text)));
+        sideStates.back=copy(elements);
+      }
       if(activeSide!=='back'||window.NAMI_TEMPLATE_MODE?.active||!window.NAMI_MANUAL_BACK?.isLegacyAutoBack(elements,currentCardWidth,currentCardHeight,sideStates.front))return false;
       manualBackBackup=copy(elements);elements=[...blankManualBack(),...manualBackGuide()];sideStates.back=copy(elements);selectOnly(null);return true;
     }
