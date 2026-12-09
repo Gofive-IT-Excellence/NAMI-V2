@@ -7704,7 +7704,7 @@ document.addEventListener("DOMContentLoaded", function(){
       <div class="ai-creating-orb"></div>
       <h3>AI กำลังออกแบบหน้า–หลัง...</h3>
       <p class="ai-creating-status" id="aiCreatingStatus">AI กำลังสร้างงาน....</p>
-      <p class="ai-creating-note">AI สร้างพื้นหลังทั้งสองด้าน จากนั้นระบบวางข้อมูลจริงและสร้างภาพจำลอง อาจใช้เวลาหลายนาที</p>
+      <p class="ai-creating-note">กำลังเตรียมนามบัตรหน้า–หลังตามรูปแบบอ้างอิง และสร้าง AI Mockup อาจใช้เวลาหลายนาที</p>
       <div class="ai-creating-progress"><span></span></div>
       <div class="ai-creating-steps">
         <div class="ai-creating-step is-active">1 วิเคราะห์งาน</div>
@@ -8958,8 +8958,29 @@ Not: "These are four templates where my logo was inserted."`;
     }
   }
 
+  async function generateReferenceDesign(editPrompt=''){
+    if(busy)return;busy=true;showAiCreating();
+    const button=document.getElementById('aiRegenerateBtn');if(button)button.disabled=true;
+    const prompt=document.getElementById('aiEditPrompt'),submit=document.getElementById('aiPromptSubmit');
+    if(prompt)prompt.disabled=true;if(submit)submit.disabled=true;
+    try{
+      let color=document.getElementById('aiColorValue')?.textContent?.trim()||'#00bfb3';
+      const hex=editPrompt.match(/#[0-9a-f]{6}\b/i);if(hex)color=hex[0];
+      else if(/เขียว|green/i.test(editPrompt))color='#00a988';
+      else if(/น้ำเงิน|blue/i.test(editPrompt))color='#1675d1';
+      else if(/ม่วง|purple/i.test(editPrompt))color='#7953b8';
+      const pair=await window.NAMI_SAFE_DESIGN.build(getSource(),{},color);
+      const design=normalize({id:'reference-'+Date.now(),name:'แบบแนะนำ',artBackground:pair.front,artBackgroundBack:pair.back,mockupImage:pair.mockup,editableLayers:pair.layers},0);
+      try{design.mockupImage=await window.NAMI_AI_LAYOUT.mockup(pair,message=>{const status=document.getElementById('aiCreatingStatus');if(status)status.textContent=message;});}
+      catch(error){showToast('ภาพการ์ดพร้อมแล้ว · แสดงภาพจำลองสำรองเนื่องจาก AI Mockup ยังไม่สำเร็จ');}
+      designs=[design];savedPreviewDesign=null;active=0;generated=true;generatedFingerprint=designFingerprint();paintAll();
+    }catch(error){showToast(error.message||'สร้างแบบไม่สำเร็จ');}
+    finally{busy=false;hideAiCreating();if(button)button.disabled=false;if(prompt)prompt.disabled=false;if(submit)submit.disabled=false;}
+  }
+
   async function generate(resumeJobId="",editPrompt=""){
     if(window.NAMI_TEMPLATE_MODE?.active&&!resumeJobId){return window.NAMI_TEMPLATE_MODE.generateExact();}
+    if(!resumeJobId)return generateReferenceDesign(editPrompt);
     if(busy)return;
     const referenceDesign=editPrompt&&(generated||savedPreviewDesign)?clone(currentAiPreviewDesign()):null;
     busy=true;
@@ -10841,7 +10862,7 @@ Not: "These are four templates where my logo was inserted."`;
 <script src="assets/additional-templates.js?v=20261204-paired-info"></script>
 <script src="assets/editable-templates.272641ba6586.js"></script>
 <style>.template-preview-card[hidden]{display:none!important}</style>
-<script src="assets/safe-design.js?v=20261209-exact-layers"></script>
+<script src="assets/safe-design.js?v=20261209-reference-clean"></script>
 <script src="assets/manual-back.js?v=20261209-legacy-back"></script>
 <script src="assets/editor-back.js?v=20261208-navigation-state"></script>
 <script src="assets/template-editor.3ffd30839e84.js"></script>
