@@ -2338,6 +2338,7 @@
 
 .right-settings #panel{margin-top:12px}.right-settings #panel .row{gap:8px}.right-settings textarea{min-height:72px}
 .hidden-tools{display:none!important}
+.side-tabs button[hidden]{display:none!important}
 .manual-insert-tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}.manual-insert-tools button{padding:10px 12px;border:1px solid #d6e3ec;border-radius:10px;background:#fff;color:#17263e;font:inherit;cursor:pointer}.editor-section[data-editor-mode="image"] .manual-insert-tools{display:none}
 .editor-section[data-editor-mode="text"] .upload-menu,
 .editor-section[data-editor-mode="text"] .background-menu,
@@ -4931,7 +4932,7 @@ document.addEventListener("DOMContentLoaded", function(){
             <div class="left"><button id="undoBtn" class="icon-btn" title="Undo">↶</button><button id="redoBtn" class="icon-btn" title="Redo">↷</button></div>
             <div class="right"><button id="duplicateBtn">คัดลอก</button><button id="frontBtn">นำไปข้างหน้า</button><button id="backBtn">ส่งไปข้างหลัง</button><button id="deleteBtn" class="danger">ลบ</button><button id="downloadSvg">SVG</button><button id="saveDesignBtn" type="button">บันทึกดีไซน์</button><button id="lockBgTopBtn" class="bg-lock-control" type="button">ล็อกพื้นหลัง</button><button id="unlockBgTopBtn" class="bg-lock-control" type="button">ปลดล็อก</button><button id="generateImageBtn" class="generate-card-btn" type="button">Generate ✦</button><button id="downloadPng" class="primary">ดาวน์โหลด PNG</button></div>
           </div>
-          <div class="side-tabs"><button id="frontSideBtn" class="active" type="button">ด้านหน้า</button><button id="backSideBtn" type="button">ด้านหลัง</button></div>
+          <div class="side-tabs"><button id="frontSideBtn" class="active" type="button">ด้านหน้า</button><button id="backSideBtn" type="button">ด้านหลัง</button><button id="resetManualBack" type="button" hidden>เริ่มด้านหลังเปล่า</button><button id="restoreManualBack" type="button" hidden>คืนด้านหลังเดิม</button></div>
           <div class="stage" id="stage">
             <svg id="card" viewBox="0 0 1050 600" role="img" aria-label="Business card design canvas"><defs><clipPath id="cardClip"><rect x="0" y="0" width="1050" height="600" rx="36"></rect></clipPath></defs><rect id="cardBase" x="0" y="0" width="1050" height="600" rx="36" ry="36" fill="#fff"></rect><g id="backgroundContent" clip-path="url(#cardClip)"></g><g id="content"></g><g id="ui"></g></svg>
           </div>
@@ -5206,6 +5207,7 @@ document.addEventListener("DOMContentLoaded", function(){
     let future = [];
     let liveHistoryStarted = false;
     let profileImageId = null;
+    let manualBackBackup = null;
     let manualCutoutTarget = null;
     let manualCutoutSource = "";
     let cutoutPainting = false;
@@ -6958,6 +6960,9 @@ document.addEventListener("DOMContentLoaded", function(){
     }
 
     function updateToolbarState() {
+      const manualBack=document.getElementById('backSideBtn').classList.contains('active')&&!window.NAMI_TEMPLATE_MODE?.active;
+      document.getElementById('resetManualBack').hidden=!manualBack;
+      document.getElementById('restoreManualBack').hidden=!manualBack||!manualBackBackup;
       const hasSelection = !!selected() && !selected().locked;
       ["duplicateBtn","frontBtn","backBtn","deleteBtn"].forEach(id => {
         const node = document.getElementById(id); if (node) node.disabled = !hasSelection;
@@ -7008,6 +7013,21 @@ document.addEventListener("DOMContentLoaded", function(){
       if (!options.allowEmpty && (!Array.isArray(elements) || !elements.length) && sideStates[activeSide]?.length) return;
       sideStates[activeSide] = copy(elements);
     }
+    function blankManualBack(){
+      return [{id:uid(),type:'rect',role:'card-bg',x:0,y:0,w:currentCardWidth,h:currentCardHeight,fill:'#ffffff',opacity:1,locked:false,manualBackEdited:true}];
+    }
+    function migrateLegacyManualBack(){
+      if(activeSide!=='back'||window.NAMI_TEMPLATE_MODE?.active||!window.NAMI_MANUAL_BACK?.isLegacyAutoBack(elements,currentCardWidth,currentCardHeight,sideStates.front))return false;
+      manualBackBackup=copy(elements);elements=blankManualBack();sideStates.back=copy(elements);selectOnly(null);return true;
+    }
+    document.getElementById('resetManualBack').addEventListener('click',()=>{
+      if(activeSide!=='back'||window.NAMI_TEMPLATE_MODE?.active)return;
+      manualBackBackup=copy(elements);pushHistory();elements=blankManualBack();selectOnly(null);saveActiveSide({allowEmpty:true});render();rememberEditorSnapshot(snapshotEditorState());showToast('เริ่มด้านหลังเปล่าแล้ว · กดคืนด้านหลังเดิมเพื่อย้อนคืน');
+    });
+    document.getElementById('restoreManualBack').addEventListener('click',()=>{
+      if(activeSide!=='back'||!manualBackBackup)return;
+      pushHistory();elements=copy(manualBackBackup).map(el=>({...el,manualBackEdited:true,locked:false}));manualBackBackup=null;selectOnly(null);saveActiveSide({allowEmpty:true});render();rememberEditorSnapshot(snapshotEditorState());showToast('คืนด้านหลังเดิมแล้ว · เลือกข้อความหรือโลโก้เพื่อแก้ไขได้');
+    });
     function switchSide(side) {
       if (side === activeSide) return;
       saveActiveSide();
@@ -7020,6 +7040,7 @@ document.addEventListener("DOMContentLoaded", function(){
       }
       elements = copy(sideStates[side]);
       selectOnly(null); history = []; future = [];
+      if(migrateLegacyManualBack())history.push(copy(manualBackBackup));
       document.getElementById("frontSideBtn").classList.toggle("active", side === "front");
       document.getElementById("backSideBtn").classList.toggle("active", side === "back");
       render(); showToast(side === "front" ? "กำลังแก้ไขด้านหน้า" : "กำลังแก้ไขด้านหลัง");
@@ -7136,6 +7157,7 @@ document.addEventListener("DOMContentLoaded", function(){
         selectedId: snapshot.selectedId || null,
         selectedIds: Array.isArray(snapshot.selectedIds) ? [...snapshot.selectedIds] : [],
         profileImageId: snapshot.profileImageId || null,
+        manualBackBackup: snapshot.manualBackBackup ? copy(snapshot.manualBackBackup) : null,
         currentCardWidth: snapshot.currentCardWidth || currentCardWidth,
         currentCardHeight: snapshot.currentCardHeight || currentCardHeight
       };
@@ -7149,6 +7171,7 @@ document.addEventListener("DOMContentLoaded", function(){
         selectedId,
         selectedIds: Array.from(selectedIds),
         profileImageId,
+        manualBackBackup: manualBackBackup ? copy(manualBackBackup) : null,
         currentCardWidth,
         currentCardHeight
       };
@@ -7188,6 +7211,7 @@ document.addEventListener("DOMContentLoaded", function(){
         sideStates.back = copy(restoredSideStates.back || (restoredSide === "back" ? restoredElements : null));
         activeSide = restoredSide;
         profileImageId = restoreSource.profileImageId || null;
+        manualBackBackup = restoreSource.manualBackBackup ? copy(restoreSource.manualBackBackup) : null;
         currentCardWidth = restoreSource.currentCardWidth || currentCardWidth;
         currentCardHeight = restoreSource.currentCardHeight || currentCardHeight;
         card.setAttribute("viewBox", `0 0 ${currentCardWidth} ${currentCardHeight}`);
@@ -7197,6 +7221,7 @@ document.addEventListener("DOMContentLoaded", function(){
           cardBase.setAttribute("width", currentCardWidth);
           cardBase.setAttribute("height", currentCardHeight);
         }
+        migrateLegacyManualBack();
         const validIds = new Set(elements.map(el => el.id));
         selectedId = validIds.has(restoreSource.selectedId) ? restoreSource.selectedId : null;
         selectedIds = new Set((restoreSource.selectedIds || []).filter(id => validIds.has(id)));
@@ -10833,6 +10858,7 @@ Not: "These are four templates where my logo was inserted."`;
 <script src="assets/additional-templates.js?v=20261204-paired-info"></script>
 <script src="assets/editable-templates.272641ba6586.js"></script>
 <style>.template-preview-card[hidden]{display:none!important}</style>
+<script src="assets/manual-back.js?v=20261209-legacy-back"></script>
 <script src="assets/editor-back.js?v=20261208-navigation-state"></script>
 <script src="assets/template-editor.3ffd30839e84.js"></script>
 
