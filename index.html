@@ -7015,13 +7015,13 @@ document.addEventListener("DOMContentLoaded", function(){
       sideStates[activeSide] = copy(elements);
     }
     function blankManualBack(){
-      return [{id:uid(),type:'rect',role:'card-bg',x:0,y:0,w:currentCardWidth,h:currentCardHeight,fill:'#ffffff',opacity:1,locked:false,manualBackEdited:true}];
+      return [{id:uid(),type:'rect',role:'card-bg',x:0,y:0,w:currentCardWidth,h:currentCardHeight,fill:'#17263e',opacity:1,locked:false,manualBackEdited:true,navyBackDefault:true}];
     }
     function manualBackGuide(){
       const sx=currentCardWidth/1050,sy=currentCardHeight/600;
       return [
         {text:'www.yourbrand.co.th',x:90,y:420,w:870,h:44,fontSize:26,weight:400}
-      ].map(el=>({...el,id:uid(),type:'text',role:'manual-back-guide',x:el.x*sx,y:el.y*sy,w:el.w*sx,h:el.h*sy,fontSize:el.fontSize*Math.min(sx,sy),fontFamily:THAI_FONT,fill:'#17263e',align:'left',opacity:1,locked:false,manualBackEdited:true}));
+      ].map(el=>({...el,id:uid(),type:'text',role:'manual-back-guide',x:el.x*sx,y:el.y*sy,w:el.w*sx,h:el.h*sy,fontSize:el.fontSize*Math.min(sx,sy),fontFamily:THAI_FONT,fill:'#ffffff',align:'left',opacity:1,locked:false,manualBackEdited:true}));
     }
     document.getElementById('guideManualBack').addEventListener('click',()=>{
       if(activeSide!=='back'||window.NAMI_TEMPLATE_MODE?.active)return;
@@ -7033,6 +7033,11 @@ document.addEventListener("DOMContentLoaded", function(){
       if(activeSide==='back'&&!window.NAMI_TEMPLATE_MODE?.active){
         const removed=new Set(['Your Company','Your Tagline / Services','hello@brand.co.th  |  08 1234 5678']);
         elements=elements.filter(el=>!(el.role==='manual-back-guide'&&removed.has(el.text)));
+        const bg=elements.find(el=>el.role==='card-bg');
+        if(bg?.manualBackEdited&&!bg.navyBackDefault&&bg.fill==='#ffffff'){
+          bg.fill='#17263e';bg.navyBackDefault=true;
+          elements.filter(el=>el.role==='manual-back-guide'&&el.fill==='#17263e').forEach(el=>el.fill='#ffffff');
+        }
         sideStates.back=copy(elements);
       }
       if(activeSide!=='back'||window.NAMI_TEMPLATE_MODE?.active||!window.NAMI_MANUAL_BACK?.isLegacyAutoBack(elements,currentCardWidth,currentCardHeight,sideStates.front))return false;
