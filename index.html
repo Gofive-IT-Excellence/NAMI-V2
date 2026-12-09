@@ -4932,7 +4932,7 @@ document.addEventListener("DOMContentLoaded", function(){
             <div class="left"><button id="undoBtn" class="icon-btn" title="Undo">↶</button><button id="redoBtn" class="icon-btn" title="Redo">↷</button></div>
             <div class="right"><button id="duplicateBtn">คัดลอก</button><button id="frontBtn">นำไปข้างหน้า</button><button id="backBtn">ส่งไปข้างหลัง</button><button id="deleteBtn" class="danger">ลบ</button><button id="downloadSvg">SVG</button><button id="saveDesignBtn" type="button">บันทึกดีไซน์</button><button id="lockBgTopBtn" class="bg-lock-control" type="button">ล็อกพื้นหลัง</button><button id="unlockBgTopBtn" class="bg-lock-control" type="button">ปลดล็อก</button><button id="generateImageBtn" class="generate-card-btn" type="button">Generate ✦</button><button id="downloadPng" class="primary">ดาวน์โหลด PNG</button></div>
           </div>
-          <div class="side-tabs"><button id="frontSideBtn" class="active" type="button">ด้านหน้า</button><button id="backSideBtn" type="button">ด้านหลัง</button><button id="resetManualBack" type="button" hidden>เริ่มด้านหลังเปล่า</button><button id="restoreManualBack" type="button" hidden>คืนด้านหลังเดิม</button></div>
+          <div class="side-tabs"><button id="frontSideBtn" class="active" type="button">ด้านหน้า</button><button id="backSideBtn" type="button">ด้านหลัง</button><button id="guideManualBack" type="button" hidden>เพิ่มข้อความไกด์ด้านหลัง</button><button id="resetManualBack" type="button" hidden>เริ่มด้านหลังเปล่า</button><button id="restoreManualBack" type="button" hidden>คืนด้านหลังเดิม</button></div>
           <div class="stage" id="stage">
             <svg id="card" viewBox="0 0 1050 600" role="img" aria-label="Business card design canvas"><defs><clipPath id="cardClip"><rect x="0" y="0" width="1050" height="600" rx="36"></rect></clipPath></defs><rect id="cardBase" x="0" y="0" width="1050" height="600" rx="36" ry="36" fill="#fff"></rect><g id="backgroundContent" clip-path="url(#cardClip)"></g><g id="content"></g><g id="ui"></g></svg>
           </div>
@@ -6962,6 +6962,7 @@ document.addEventListener("DOMContentLoaded", function(){
     function updateToolbarState() {
       const manualBack=document.getElementById('backSideBtn').classList.contains('active')&&!window.NAMI_TEMPLATE_MODE?.active;
       document.getElementById('resetManualBack').hidden=!manualBack;
+      document.getElementById('guideManualBack').hidden=!manualBack;
       document.getElementById('restoreManualBack').hidden=!manualBack||!manualBackBackup;
       const hasSelection = !!selected() && !selected().locked;
       ["duplicateBtn","frontBtn","backBtn","deleteBtn"].forEach(id => {
@@ -7016,9 +7017,24 @@ document.addEventListener("DOMContentLoaded", function(){
     function blankManualBack(){
       return [{id:uid(),type:'rect',role:'card-bg',x:0,y:0,w:currentCardWidth,h:currentCardHeight,fill:'#ffffff',opacity:1,locked:false,manualBackEdited:true}];
     }
+    function manualBackGuide(){
+      const sx=currentCardWidth/1050,sy=currentCardHeight/600;
+      return [
+        {text:'Your Company',x:90,y:150,w:870,h:64,fontSize:42,weight:600},
+        {text:'Your Tagline / Services',x:90,y:235,w:870,h:48,fontSize:26,weight:400},
+        {text:'www.yourbrand.co.th',x:90,y:420,w:870,h:44,fontSize:26,weight:400},
+        {text:'hello@brand.co.th  |  08 1234 5678',x:90,y:478,w:870,h:44,fontSize:24,weight:400}
+      ].map(el=>({...el,id:uid(),type:'text',role:'manual-back-guide',x:el.x*sx,y:el.y*sy,w:el.w*sx,h:el.h*sy,fontSize:el.fontSize*Math.min(sx,sy),fontFamily:THAI_FONT,fill:'#17263e',align:'left',opacity:1,locked:false,manualBackEdited:true}));
+    }
+    document.getElementById('guideManualBack').addEventListener('click',()=>{
+      if(activeSide!=='back'||window.NAMI_TEMPLATE_MODE?.active)return;
+      const existing=elements.find(el=>el.role==='manual-back-guide');
+      if(existing){selectOnly(existing.id);render();return;}
+      pushHistory();const guide=manualBackGuide();elements.push(...guide);selectOnly(guide[0].id);saveActiveSide();render();rememberEditorSnapshot(snapshotEditorState());showToast('คลิกข้อความบนด้านหลังเพื่อแก้ไข แล้วลากจัดตำแหน่งได้');
+    });
     function migrateLegacyManualBack(){
       if(activeSide!=='back'||window.NAMI_TEMPLATE_MODE?.active||!window.NAMI_MANUAL_BACK?.isLegacyAutoBack(elements,currentCardWidth,currentCardHeight,sideStates.front))return false;
-      manualBackBackup=copy(elements);elements=blankManualBack();sideStates.back=copy(elements);selectOnly(null);return true;
+      manualBackBackup=copy(elements);elements=[...blankManualBack(),...manualBackGuide()];sideStates.back=copy(elements);selectOnly(null);return true;
     }
     document.getElementById('resetManualBack').addEventListener('click',()=>{
       if(activeSide!=='back'||window.NAMI_TEMPLATE_MODE?.active)return;
@@ -7033,10 +7049,8 @@ document.addEventListener("DOMContentLoaded", function(){
       saveActiveSide();
       activeSide = side;
       if (!sideStates[side]) {
-        // Manual backs start blank. Uploaded front assets are never copied or locked here.
-        sideStates[side] = side === "back" ? [
-          { id: uid(), type:"rect", role:"card-bg", x:0,y:0,w:currentCardWidth,h:currentCardHeight,fill:"#ffffff",opacity:1,locked:false }
-        ] : [];
+        // Start with editable text guides; front images are never copied or locked here.
+        sideStates[side] = side === "back" ? [...blankManualBack(),...manualBackGuide()] : [];
       }
       elements = copy(sideStates[side]);
       selectOnly(null); history = []; future = [];
