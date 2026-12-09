@@ -8256,7 +8256,7 @@ Not: "These are four templates where my logo was inserted."`;
       mode:"step2-full-card-raster-v61",
       generationNonce:Date.now()+"-"+Math.random().toString(36).slice(2),
       creativeSeed:Date.now()+"-"+Math.random().toString(36).slice(2,12),
-      compositionMode:"",
+      compositionMode:"safe-background-v1",
       designStrategy:"single-design-prompt-edit",
       designCount:1,
       operation:prompt&&referenceDesign?"edit":"generate",
@@ -8354,6 +8354,7 @@ Not: "These are four templates where my logo was inserted."`;
       artBackground:typeof d?.artBackground==="string"?d.artBackground:"",
       artBackgroundBack:typeof d?.artBackgroundBack==="string"?d.artBackgroundBack:"",
       mockupImage:typeof d?.mockupImage==="string"?d.mockupImage:"",
+      editableLayers:d?.editableLayers||null,
       palette,
       front:face(d?.front,palette),
       back:face(d?.back,palette)
@@ -9010,8 +9011,8 @@ Not: "These are four templates where my logo was inserted."`;
       if(!Array.isArray(result.designs)||result.designs.length!==1)throw new Error("V65 response invalid");
 
       for(const d of result.designs.slice(0,1)){
-        d.artBackground=await window.NAMI_ARTWORK_NORMALIZER.normalize(d.artBackground);
-        d.artBackgroundBack=await window.NAMI_ARTWORK_NORMALIZER.normalize(d.artBackgroundBack);
+        const exact=await window.NAMI_SAFE_DESIGN.build(getSource(),{front:d.artBackground,back:d.artBackgroundBack},document.getElementById('aiColorValue')?.textContent?.trim());
+        d.artBackground=exact.front;d.artBackgroundBack=exact.back;d.mockupImage=exact.mockup;d.editableLayers=exact.layers;
       }
       sessionStorage.removeItem('nami-ai-composition-mode');
       const v65Designs=result.designs.slice(0,1).map((d,i)=>normalize(d,i));
@@ -9056,6 +9057,7 @@ Not: "These are four templates where my logo was inserted."`;
 
   function pct(v,total){return Math.round(clamp(v,0,100)/100*total)}
   function toEditor(d,side){
+    if(d.editableLayers?.[side])return clone(d.editableLayers[side]).map(el=>({...el,id:uid()}));
     const W=1050,H=600;
     const art=side==="back"?(d.artBackgroundBack||d.artBackground):d.artBackground;
     const arr=[{id:uid(),type:"rect",role:"card-bg",x:0,y:0,w:W,h:H,fill:"#ffffff",opacity:1}];
@@ -10839,6 +10841,7 @@ Not: "These are four templates where my logo was inserted."`;
 <script src="assets/additional-templates.js?v=20261204-paired-info"></script>
 <script src="assets/editable-templates.272641ba6586.js"></script>
 <style>.template-preview-card[hidden]{display:none!important}</style>
+<script src="assets/safe-design.js?v=20261209-exact-layers"></script>
 <script src="assets/manual-back.js?v=20261209-legacy-back"></script>
 <script src="assets/editor-back.js?v=20261208-navigation-state"></script>
 <script src="assets/template-editor.3ffd30839e84.js"></script>
