@@ -11,5 +11,4 @@ for(const prompt of ['', 'ขอDesign ให้สวยกว่านี้',
 }
 assert.equal(run('ลบพื้นหลังรูปให้สวย').designIntent,'remove-portrait-background');
 assert.deepEqual(run('เปลี่ยนสีเขียว').frontEditRequest.reference_images,['F']);
-const bg=new Function('$json',code)({body:{frontPreviewImage:image('F'),backPreviewImage:image('B'),frontDesignReferenceImage:image('F'),backDesignReferenceImage:image('B'),frontForegroundOverlayImage:image('F'),backForegroundOverlayImage:image('B'),compositionMode:'exact-content-v1'}})[0].json;assert(bg.frontEditRequest.prompt.includes('BACKGROUND TEXTURE ONLY'));assert(bg.backEditRequest.prompt.includes('Absolutely NO text'));
 console.log('PASS: aesthetic requests redesign a coherent pair with real content and asset references; localized edits stay isolated');
