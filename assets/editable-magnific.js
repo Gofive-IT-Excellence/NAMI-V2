@@ -12,33 +12,48 @@
     const image=(href,x,y,w,h,role,locked=false)=>layer('image',{href,originalHref:href,x,y,w,h,role,locked});
     const text=(value,x,y,w,size,fill,weight=400,align='left')=>layer('text',{text:value,x,y,w,h:size*1.35,fontSize:size,fontFamily:'Prompt',fill,weight,align,lineHeight:1.2});
     const measure=options.measure||((value,size)=>Array.from(value).length*size*.58);
-    const hasPortrait=!!source.profileSrc,leftPortrait=hasPortrait&&/รูปซ้าย|ภาพซ้าย|portrait left|photo left/i.test(options.prompt||'');
-    const tx=leftPortrait?370:80,tw=hasPortrait?590:870;
+    const hasPortrait=!!source.profileSrc;
+    const prompt=String(options.prompt||'');
+    let variant=Number.isInteger(options.variant)?((options.variant%3)+3)%3:0;
+    if(/รูปซ้าย|ภาพซ้าย|portrait left|photo left|ขวาบน|top right/i.test(prompt))variant=0;
+    if(/ล่างซ้าย|bottom left|ชื่อ.*ล่าง/i.test(prompt))variant=1;
+    if(/บนซ้าย|top left|รูปขวา|ภาพขวา/i.test(prompt))variant=2;
+    // Each composition has distinct corner anchors, not just a different background.
+    const layouts=[
+      {tx:410,tw:570,ny:174,cy:400,lx:410,ly:45,lw:180,px:65,py:170,pw:255,ph:370},
+      {tx:70,tw:610,ny:445,cy:155,lx:790,ly:42,lw:190,px:735,py:195,pw:245,ph:355},
+      {tx:70,tw:600,ny:155,cy:410,lx:800,ly:40,lw:180,px:745,py:190,pw:235,ph:355}
+    ];
+    const c=layouts[variant],tx=c.tx,tw=hasPortrait?c.tw:Math.min(900,980-tx);
     let size=44;while(size>30&&measure(name,size)>tw*1.85)size--;
     const names=[];let line='';for(const char of Array.from(name)){if(line&&measure(line+char,size)>tw){names.push(line.trim());line=char;}else line+=char;}if(line)names.push(line.trim());
     if(names.length>2)throw new Error('ชื่อยาวเกินพื้นที่ออกแบบ กรุณาย่อชื่อก่อนสร้างแบบ');
-    const nameY=hasPortrait?224:240,roleY=nameY+(names.length-1)*size*1.2+48;
+    const nameY=c.ny,roleY=nameY+(names.length-1)*size*1.2+43;
     const contactLines=[...cleanLines(source.contacts),...(source.extras||[]).flatMap(cleanLines)].filter(s=>s!==name&&s!==role&&s!==source.company);
     const unique=[...new Set(contactLines)];
     if(unique.length>6)throw new Error('ข้อมูลติดต่อมีมากกว่า 6 บรรทัด กรุณารวมข้อมูลให้กระชับก่อนสร้างแบบ');
     const front=[rect(0,0,W,H,'#ffffff','card-bg')];
     if(hasPortrait){
-      front.push(image(backgrounds.front,0,0,W,H,'card-bg-image',true));
-      front.push(rect(leftPortrait?340:0,0,leftPortrait?710:700,H,'#ffffff','content-plate'));
-      front.push(rect(leftPortrait?330:700,0,10,H,accent,'brand-rule'));
-      front.push(rect(leftPortrait?0:1034,0,16,H,accent,'brand-edge'));
-    }else front.push(rect(0,0,14,H,accent,'brand-edge'));
-    if(source.logoSrc)front.push(image(source.logoSrc,tx,48,210,100,'logo'));
+      // Artwork is clipped by the content plate to the portrait column.
+      front.push(image(backgrounds.front,variant===0?-700:0,0,W,H,'card-bg-image',true));
+      front.push(rect(variant===0?350:0,0,variant===0?700:710,H,'#ffffff','content-plate'));
+      front.push(rect(variant===0?50:1010,45,4,510,accent,'brand-edge'));
+      front.push(rect(variant===0?70:755,525,230,30,accent,'portrait-plinth'));
+      front.push(image(source.profileSrc,c.px,c.py,c.pw,c.ph,'profile'));
+    }
+    if(source.logoSrc)front.push(image(source.logoSrc,c.lx,c.ly,c.lw,88,'logo'));
     names.forEach((value,i)=>front.push(text(value,tx,nameY+i*size*1.2,tw,size,'#17263e',600)));
-    if(role)front.push(text(role,tx,roleY,tw,24,'#56616d',400));
-    const ruleY=roleY+(role?32:0);front.push(rect(tx,ruleY,64,4,accent,'brand-rule'));
-    const contactY=Math.max(380,ruleY+52),step=Math.min(30,(548-contactY)/Math.max(unique.length-1,1));
-    unique.forEach((value,i)=>{let f=22;while(f>16&&measure(value,f)>tw)f--;front.push(text(value,tx,contactY+i*step,tw,f,'#344356'));});
-    if(hasPortrait)front.push(image(source.profileSrc,leftPortrait?70:755,185,225,350,'profile'));
-    const back=[rect(0,0,W,H,'#17263e','card-bg'),{...image(backgrounds.back,0,0,W,H,'card-bg-image',true),opacity:.35},rect(80,70,64,5,accent,'brand-rule')];
+    if(role)front.push(text(role,tx,roleY,tw,23,'#56616d',400));
+    front.push(rect(tx,variant===1?345:roleY+32,52,4,accent,'brand-rule'));
+    const contactY=c.cy,step=27;
+    unique.forEach((value,i)=>{let f=21;while(f>16&&measure(value,f)>tw)f--;front.push(text(value,tx,contactY+i*step,tw,f,'#344356'));});
+    const back=[rect(0,0,W,H,'#17263e','card-bg'),{...image(backgrounds.back,0,0,W,H,'card-bg-image',true),opacity:.35}];
     if(source.logoSrc){
-      // Keep original dark lettering on a deliberate white brand field.
-      back.push(rect(270,155,510,290,'#ffffff','logo-contrast-field'),rect(270,155,510,6,accent,'brand-rule'),image(source.logoSrc,315,190,420,220,'logo'));
+      const bx=variant===0?70:variant===1?620:80,bw=variant===1?360:480;
+      back.push(rect(bx,variant===1?70:185,bw,variant===1?460:230,'#ffffff','logo-contrast-field'));
+      back.push(image(source.logoSrc,bx+30,variant===1?185:215,bw-60,170,'logo'));
+      back.push(rect(variant===1?70:750,variant===1?475:75,160,5,accent,'brand-rule'));
+      back.push(rect(variant===1?70:750,variant===1?490:90,55,5,accent,'brand-rule'));
     }else back.push(text(name,525,310,880,44,'#ffffff',600,'center'));
     const backTexts=(snapshot.sideStates?.back||[]).filter(e=>e.type==='text').flatMap(e=>cleanLines(e.text));
     const website=backTexts.find(s=>/^(?:https?:\/\/|www\.)|\.[a-z]{2,}(?:\/|$)/i.test(s));

@@ -8991,6 +8991,9 @@ Not: "These are four templates where my logo was inserted."`;
     const referenceDesign=editPrompt&&(generated||savedPreviewDesign)?clone(currentAiPreviewDesign()):null;
     const sourceSnapshot=getSnap(),exactSource=getSource();
     let brandStyle;
+    const compositionKey="nami-composition-variant";
+    const compositionVariant=resumeJobId?Number(sessionStorage.getItem(compositionKey)||0):(Number(sessionStorage.getItem(compositionKey)||-1)+1)%3;
+    sessionStorage.setItem(compositionKey,String(compositionVariant));
     // Validate layered content before spending generation credits.
     try{window.NAMI_MAGNIFIC_EDITABLE.layers(sourceSnapshot,exactSource,{front:'data:image/png;base64,check',back:'data:image/png;base64,check'});}catch(e){showToast(e.message);return;}
     busy=true;
@@ -9054,7 +9057,7 @@ Not: "These are four templates where my logo was inserted."`;
       if(!Array.isArray(result.designs)||result.designs.length!==1)throw new Error("V65 response invalid");
 
       for(const d of result.designs){
-        const editable=window.NAMI_MAGNIFIC_EDITABLE.layers(sourceSnapshot,exactSource,{front:d.artBackground,back:await window.NAMI_MAGNIFIC_EDITABLE.navySurface(d.artBackgroundBack)},{accent:brandStyle.accent,prompt:editPrompt,measure:(value,size)=>{const cx=document.createElement('canvas').getContext('2d');cx.font=`600 ${size}px Prompt`;return cx.measureText(value).width;}});
+        const editable=window.NAMI_MAGNIFIC_EDITABLE.layers(sourceSnapshot,exactSource,{front:d.artBackground,back:await window.NAMI_MAGNIFIC_EDITABLE.navySurface(d.artBackgroundBack)},{accent:brandStyle.accent,variant:compositionVariant,prompt:editPrompt,measure:(value,size)=>{const cx=document.createElement('canvas').getContext('2d');cx.font=`600 ${size}px Prompt`;return cx.measureText(value).width;}});
         const pair=await rasterEditableMagnificPair(editable);
         clearInterval(creatingTimer);creatingTimer=null;
         const status=document.getElementById('aiCreatingStatus');
@@ -10891,7 +10894,7 @@ Not: "These are four templates where my logo was inserted."`;
 <script src="assets/additional-templates.js?v=20261204-paired-info"></script>
 <script src="assets/editable-templates.272641ba6586.js"></script>
 <style>.template-preview-card[hidden]{display:none!important}</style>
-<script src="assets/editable-magnific.js?v=20261210-brand-layout"></script>
+<script src="assets/editable-magnific.js?v=20261210-corner-layouts"></script>
 <script src="assets/safe-design.js?v=20261209-reference-clean"></script>
 <script src="assets/manual-back.js?v=20261209-legacy-back"></script>
 <script src="assets/editor-back.js?v=20261208-navigation-state"></script>

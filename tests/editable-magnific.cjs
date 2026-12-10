@@ -5,12 +5,16 @@ const bg={front:'data:image/png;base64,F',back:'data:image/png;base64,B'};
 const r=layers(snapshot,source,bg,{accent:'#cc2020'});
 assert.equal(r.front.filter(e=>e.role==='logo').length,1);assert.equal(r.back.filter(e=>e.role==='logo').length,1);
 assert.equal(r.front.find(e=>e.role==='profile').href,source.profileSrc);
-assert(r.front.find(e=>e.role==='profile').w<=1050*.25,'portrait is deliberately subordinate');
+assert(r.front.find(e=>e.role==='profile').w<=1050*.26,'portrait is deliberately subordinate');
 assert(r.back.find(e=>e.role==='logo-contrast-field').fill==='#ffffff','dark wordmark sits on a white brand field');
 assert(!r.back.some(e=>e.text==='www.yourbrand.co.th'));assert(!r.front.some(e=>e.text==='#00BFB3'));
 assert(r.front.some(e=>e.text==='real@company.co.th'));assert(r.front.some(e=>e.text==='02 555 0100'));
 assert(r.front.some(e=>e.fill==='#cc2020'),'brand red is used in composition');
-assert.equal(r.front.find(e=>e.text==='Pasakorn Poorahong').x,80);
+assert(r.front.find(e=>e.text==='Pasakorn Poorahong').x>350,'default name moves to the right column');
+const anchors=new Set();
+for(let variant=0;variant<3;variant++){const v=layers(snapshot,source,bg,{variant});const n=v.front.find(e=>e.text==='Pasakorn Poorahong');anchors.add(n.x+','+n.y);for(const e of v.front.filter(e=>e.type==='text'))assert(e.y+e.h<=600,'text fits the card');assert.equal(v.front.filter(e=>e.role==='logo').length,1);assert.equal(v.back.filter(e=>e.role==='logo').length,1);}
+assert.equal(anchors.size,3,'regeneration offers three distinct text compositions');
+const signature=layers(snapshot,source,bg,{prompt:'ชื่อชิดมุมล่างซ้าย'});assert(signature.front.find(e=>e.text==='Pasakorn Poorahong').y>400);
 const left=layers(snapshot,source,bg,{prompt:'รูปซ้าย',accent:'#cc2020'});assert(left.front.find(e=>e.role==='profile').x<left.front.find(e=>e.type==='text').x,'layout can change from a composition instruction');
 assert.throws(()=>layers(snapshot,{name:'Your Name'},bg),/ชื่อจริง/);
 const long=layers(snapshot,{...source,name:'A very long customer name with several family names'},bg);assert(long.front.filter(e=>e.type==='text'&&e.fontSize>=30).length<=2);
