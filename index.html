@@ -8990,6 +8990,7 @@ Not: "These are four templates where my logo was inserted."`;
     if(busy)return;
     const referenceDesign=editPrompt&&(generated||savedPreviewDesign)?clone(currentAiPreviewDesign()):null;
     const sourceSnapshot=getSnap(),exactSource=getSource();
+    let brandStyle;
     // Validate layered content before spending generation credits.
     try{window.NAMI_MAGNIFIC_EDITABLE.layers(sourceSnapshot,exactSource,{front:'data:image/png;base64,check',back:'data:image/png;base64,check'});}catch(e){showToast(e.message);return;}
     busy=true;
@@ -9003,6 +9004,9 @@ Not: "These are four templates where my logo was inserted."`;
     if(btn){btn.disabled=true;btn.textContent="✦ AI กำลังดูงานและออกแบบ..."}
     let jobId=resumeJobId;
     try{
+      brandStyle=await window.NAMI_MAGNIFIC_EDITABLE.brand(exactSource);
+      const brandValue=document.getElementById('aiColorValue'),brandChip=document.getElementById('aiColorChip');
+      if(brandValue)brandValue.textContent=brandStyle.accent.toUpperCase();if(brandChip)brandChip.style.background=brandStyle.accent;
       if(!jobId){
         // Create the SAME jobId in the browser before calling n8n.
         // V65 Create AI Job accepts body.jobId/clientJobId, so the browser
@@ -9018,7 +9022,8 @@ Not: "These are four templates where my logo was inserted."`;
         requestBody.frontPreviewImage=neutral.toDataURL('image/png');
         neutralCtx.fillStyle='#17263e';neutralCtx.fillRect(0,0,1050,600);
         requestBody.backPreviewImage=neutral.toDataURL('image/png');
-        requestBody.userPrompt=String(editPrompt||'Modern professional teal curves with refined geometric edge accents').slice(0,210);
+        requestBody.userPrompt=('Only '+brandStyle.name+' brand accents. Minimal sharp folded-paper geometry along the right edge; quiet white field elsewhere. No curves, medallions, ornaments or double frames. '+String(editPrompt||'')).slice(0,400);
+        requestBody.primaryColor=brandStyle.accent;
         sessionStorage.setItem("nami-ai-composition-mode",requestBody.compositionMode||"");
         requestBody.jobId=jobId;
         requestBody.clientJobId=jobId;
@@ -9049,7 +9054,7 @@ Not: "These are four templates where my logo was inserted."`;
       if(!Array.isArray(result.designs)||result.designs.length!==1)throw new Error("V65 response invalid");
 
       for(const d of result.designs){
-        const editable=window.NAMI_MAGNIFIC_EDITABLE.layers(sourceSnapshot,exactSource,{front:d.artBackground,back:await window.NAMI_MAGNIFIC_EDITABLE.navySurface(d.artBackgroundBack)});
+        const editable=window.NAMI_MAGNIFIC_EDITABLE.layers(sourceSnapshot,exactSource,{front:d.artBackground,back:await window.NAMI_MAGNIFIC_EDITABLE.navySurface(d.artBackgroundBack)},{accent:brandStyle.accent,prompt:editPrompt,measure:(value,size)=>{const cx=document.createElement('canvas').getContext('2d');cx.font=`600 ${size}px Prompt`;return cx.measureText(value).width;}});
         const pair=await rasterEditableMagnificPair(editable);
         clearInterval(creatingTimer);creatingTimer=null;
         const status=document.getElementById('aiCreatingStatus');
@@ -10886,7 +10891,7 @@ Not: "These are four templates where my logo was inserted."`;
 <script src="assets/additional-templates.js?v=20261204-paired-info"></script>
 <script src="assets/editable-templates.272641ba6586.js"></script>
 <style>.template-preview-card[hidden]{display:none!important}</style>
-<script src="assets/editable-magnific.js?v=20261210-4"></script>
+<script src="assets/editable-magnific.js?v=20261210-brand-layout"></script>
 <script src="assets/safe-design.js?v=20261209-reference-clean"></script>
 <script src="assets/manual-back.js?v=20261209-legacy-back"></script>
 <script src="assets/editor-back.js?v=20261208-navigation-state"></script>
