@@ -19,3 +19,6 @@ Artwork isolation: front/back generation and edit requests each receive only the
 `template-mockup.json` mirrors the separate published workflow `ukzYtpoBAAGW64oz`.
 POST `/webhook/business-card-template-mockup-v1` accepts `jobId`, `frontPreviewImage`, and `backPreviewImage`. Poll GET `/webhook/business-card-template-mockup-v1-result?jobId=...` for `designs[0].mockupImage`.
 The ten inherited artwork-generation nodes are disabled passthroughs. The aggregate node sends the supplied card PNGs directly to the Mockup model. The browser always retains its original front/back PNGs; only the returned Mockup is displayed alongside them. Credentials remain configured in n8n and are not shipped to the browser.
+
+
+2026-12-10 editable Magnific flow: `safe-background-v1` now requests separate light-front and navy-back flat graphic surfaces using blank per-side references; no customer text or hex labels are included in these model prompts. The browser preserves original editable text/asset geometry with `assets/editable-magnific.js`, normalizes the rear to navy, then requests a matched Mockup from the final rasters. A failed photographic Mockup falls back to a clearly flat two-side preview without discarding the editable cards. The OpenAI art-director draft is superseded and remains unpublished.

@@ -33,6 +33,7 @@
     const cx=canvas.getContext('2d');cx.fillStyle='#17263e';cx.fillRect(0,0,1050,600);
     // Multiply maps white margins to navy ink while retaining the generated motif.
     cx.globalCompositeOperation='multiply';cx.drawImage(image,0,0,1050,600);
+    cx.globalCompositeOperation='source-over';cx.globalAlpha=.82;cx.fillStyle='#17263e';cx.fillRect(0,0,1050,600);
     return canvas.toDataURL('image/png');
   }
   const api={layers,navySurface};if(typeof module==='object'&&module.exports)module.exports=api;else root.NAMI_MAGNIFIC_EDITABLE=api;
