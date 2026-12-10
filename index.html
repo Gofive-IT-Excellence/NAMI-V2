@@ -8256,7 +8256,7 @@ Not: "These are four templates where my logo was inserted."`;
       mode:"step2-full-card-raster-v61",
       generationNonce:Date.now()+"-"+Math.random().toString(36).slice(2),
       creativeSeed:Date.now()+"-"+Math.random().toString(36).slice(2,12),
-      compositionMode:"magnific-paired-design-v1",
+      compositionMode:"safe-background-v1",
       designStrategy:"single-design-prompt-edit",
       designCount:1,
       operation:prompt&&referenceDesign?"edit":"generate",
@@ -8958,10 +8958,40 @@ Not: "These are four templates where my logo was inserted."`;
     }
   }
 
+  async function rasterEditableMagnificPair(layers){
+    const restore={elements:clone(elements),sideStates:clone(sideStates),activeSide,selectedId,selectedIds:new Set(selectedIds),currentCardWidth,currentCardHeight};
+    try{
+      currentCardWidth=1050;currentCardHeight=600;sideStates.front=clone(layers.front);sideStates.back=clone(layers.back);
+      card.setAttribute('viewBox','0 0 1050 600');clipRect.setAttribute('width',1050);clipRect.setAttribute('height',600);
+      if(cardBase){cardBase.setAttribute('width',1050);cardBase.setAttribute('height',600);}
+      const pair={};
+      for(const side of ['front','back']){
+        activeSide=side;elements=clone(layers[side]);render();
+        pair[side]=await captureCardSidePng(side);
+        if(!pair[side])throw new Error('ประกอบภาพการ์ด '+side+' ไม่สำเร็จ');
+      }
+      const preview=document.createElement('canvas');preview.width=1200;preview.height=1500;
+      const cx=preview.getContext('2d');cx.fillStyle='#edf2f5';cx.fillRect(0,0,1200,1500);
+      for(const [i,side] of ['front','back'].entries()){
+        const image=new Image();await new Promise((ok,no)=>{image.onload=ok;image.onerror=no;image.src=pair[side];});
+        cx.drawImage(image,75,90+i*700,1050,600);
+      }
+      pair.mockup=preview.toDataURL('image/png');return pair;
+    }finally{
+      elements=restore.elements;sideStates.front=restore.sideStates.front;sideStates.back=restore.sideStates.back;activeSide=restore.activeSide;selectedId=restore.selectedId;selectedIds=restore.selectedIds;
+      currentCardWidth=restore.currentCardWidth;currentCardHeight=restore.currentCardHeight;
+      card.setAttribute('viewBox',`0 0 ${currentCardWidth} ${currentCardHeight}`);clipRect.setAttribute('width',currentCardWidth);clipRect.setAttribute('height',currentCardHeight);
+      if(cardBase){cardBase.setAttribute('width',currentCardWidth);cardBase.setAttribute('height',currentCardHeight);}render();
+    }
+  }
+
   async function generate(resumeJobId="",editPrompt=""){
     if(window.NAMI_TEMPLATE_MODE?.active&&!resumeJobId){return window.NAMI_TEMPLATE_MODE.generateExact();}
     if(busy)return;
     const referenceDesign=editPrompt&&(generated||savedPreviewDesign)?clone(currentAiPreviewDesign()):null;
+    const sourceSnapshot=getSnap(),exactSource=getSource();
+    // Validate layered content before spending generation credits.
+    try{window.NAMI_MAGNIFIC_EDITABLE.layers(sourceSnapshot,exactSource,{front:'data:image/png;base64,check',back:'data:image/png;base64,check'});}catch(e){showToast(e.message);return;}
     busy=true;
     const promptInput=document.getElementById("aiEditPrompt"),promptSubmit=document.getElementById("aiPromptSubmit");
     if(promptInput)promptInput.disabled=true;
@@ -8981,6 +9011,13 @@ Not: "These are four templates where my logo was inserted."`;
         sessionStorage.setItem(V65_JOB_STORAGE_KEY,jobId);
 
         const requestBody=await payload({editPrompt,referenceDesign});
+        // A blank reference prevents the image model from copying customer text,
+        // logos or a photographed card into the background asset.
+        const neutral=document.createElement('canvas');neutral.width=1050;neutral.height=600;
+        const neutralCtx=neutral.getContext('2d');neutralCtx.fillStyle='#f7fafc';neutralCtx.fillRect(0,0,1050,600);
+        requestBody.frontPreviewImage=neutral.toDataURL('image/png');
+        requestBody.backPreviewImage=requestBody.frontPreviewImage;
+        requestBody.userPrompt='FRONT: warm white quiet center for dark editable text. BACK: solid ink navy quiet center for the original logo. Paint flat graphic pixels edge to edge: no photographed paper, card object, shadows, perspective, inset frame or surrounding scene. Coordinated restrained edge graphics. '+String(editPrompt||'Modern professional teal and navy identity').slice(0,210);
         sessionStorage.setItem("nami-ai-composition-mode",requestBody.compositionMode||"");
         requestBody.jobId=jobId;
         requestBody.clientJobId=jobId;
@@ -9010,8 +9047,15 @@ Not: "These are four templates where my logo was inserted."`;
       if(result?.status!=="done") throw new Error("V65 result is not done");
       if(!Array.isArray(result.designs)||result.designs.length!==1)throw new Error("V65 response invalid");
 
-      // Display the actual Magnific artwork. Rebuilding here with a fixed local
-      // layout would discard the design the customer requested.
+      for(const d of result.designs){
+        const editable=window.NAMI_MAGNIFIC_EDITABLE.layers(sourceSnapshot,exactSource,{front:d.artBackground,back:d.artBackgroundBack});
+        const pair=await rasterEditableMagnificPair(editable);
+        clearInterval(creatingTimer);creatingTimer=null;
+        const status=document.getElementById('aiCreatingStatus');
+        try{d.mockupImage=await window.NAMI_AI_LAYOUT.mockup(pair,message=>{if(status)status.textContent=message;});}
+        catch(error){d.mockupImage=pair.mockup;showToast('การ์ดพร้อมแก้ไขแล้ว · ภาพ Mockup ไม่สำเร็จ จึงแสดงภาพแบนสองด้าน');}
+        d.artBackground=pair.front;d.artBackgroundBack=pair.back;d.editableLayers=editable;
+      }
       sessionStorage.removeItem('nami-ai-composition-mode');
       const v65Designs=result.designs.slice(0,1).map((d,i)=>normalize(d,i));
       designs=v65Designs;
@@ -10841,6 +10885,7 @@ Not: "These are four templates where my logo was inserted."`;
 <script src="assets/additional-templates.js?v=20261204-paired-info"></script>
 <script src="assets/editable-templates.272641ba6586.js"></script>
 <style>.template-preview-card[hidden]{display:none!important}</style>
+<script src="assets/editable-magnific.js?v=20261210-1"></script>
 <script src="assets/safe-design.js?v=20261209-reference-clean"></script>
 <script src="assets/manual-back.js?v=20261209-legacy-back"></script>
 <script src="assets/editor-back.js?v=20261208-navigation-state"></script>
