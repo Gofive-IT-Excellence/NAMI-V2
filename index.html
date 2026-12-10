@@ -8256,7 +8256,7 @@ Not: "These are four templates where my logo was inserted."`;
       mode:"step2-full-card-raster-v61",
       generationNonce:Date.now()+"-"+Math.random().toString(36).slice(2),
       creativeSeed:Date.now()+"-"+Math.random().toString(36).slice(2,12),
-      compositionMode:"safe-background-v1",
+      compositionMode:"magnific-paired-design-v1",
       designStrategy:"single-design-prompt-edit",
       designCount:1,
       operation:prompt&&referenceDesign?"edit":"generate",
@@ -8958,29 +8958,8 @@ Not: "These are four templates where my logo was inserted."`;
     }
   }
 
-  async function generateReferenceDesign(editPrompt=''){
-    if(busy)return;busy=true;showAiCreating();
-    const button=document.getElementById('aiRegenerateBtn');if(button)button.disabled=true;
-    const prompt=document.getElementById('aiEditPrompt'),submit=document.getElementById('aiPromptSubmit');
-    if(prompt)prompt.disabled=true;if(submit)submit.disabled=true;
-    try{
-      let color=document.getElementById('aiColorValue')?.textContent?.trim()||'#00bfb3';
-      const hex=editPrompt.match(/#[0-9a-f]{6}\b/i);if(hex)color=hex[0];
-      else if(/เขียว|green/i.test(editPrompt))color='#00a988';
-      else if(/น้ำเงิน|blue/i.test(editPrompt))color='#1675d1';
-      else if(/ม่วง|purple/i.test(editPrompt))color='#7953b8';
-      const pair=await window.NAMI_SAFE_DESIGN.build(getSource(),{},color);
-      const design=normalize({id:'reference-'+Date.now(),name:'แบบแนะนำ',artBackground:pair.front,artBackgroundBack:pair.back,mockupImage:pair.mockup,editableLayers:pair.layers},0);
-      try{design.mockupImage=await window.NAMI_AI_LAYOUT.mockup(pair,message=>{const status=document.getElementById('aiCreatingStatus');if(status)status.textContent=message;});}
-      catch(error){showToast('ภาพการ์ดพร้อมแล้ว · แสดงภาพจำลองสำรองเนื่องจาก AI Mockup ยังไม่สำเร็จ');}
-      designs=[design];savedPreviewDesign=null;active=0;generated=true;generatedFingerprint=designFingerprint();paintAll();
-    }catch(error){showToast(error.message||'สร้างแบบไม่สำเร็จ');}
-    finally{busy=false;hideAiCreating();if(button)button.disabled=false;if(prompt)prompt.disabled=false;if(submit)submit.disabled=false;}
-  }
-
   async function generate(resumeJobId="",editPrompt=""){
     if(window.NAMI_TEMPLATE_MODE?.active&&!resumeJobId){return window.NAMI_TEMPLATE_MODE.generateExact();}
-    if(!resumeJobId)return generateReferenceDesign(editPrompt);
     if(busy)return;
     const referenceDesign=editPrompt&&(generated||savedPreviewDesign)?clone(currentAiPreviewDesign()):null;
     busy=true;
@@ -9031,10 +9010,8 @@ Not: "These are four templates where my logo was inserted."`;
       if(result?.status!=="done") throw new Error("V65 result is not done");
       if(!Array.isArray(result.designs)||result.designs.length!==1)throw new Error("V65 response invalid");
 
-      for(const d of result.designs.slice(0,1)){
-        const exact=await window.NAMI_SAFE_DESIGN.build(getSource(),{front:d.artBackground,back:d.artBackgroundBack},document.getElementById('aiColorValue')?.textContent?.trim());
-        d.artBackground=exact.front;d.artBackgroundBack=exact.back;d.mockupImage=exact.mockup;d.editableLayers=exact.layers;
-      }
+      // Display the actual Magnific artwork. Rebuilding here with a fixed local
+      // layout would discard the design the customer requested.
       sessionStorage.removeItem('nami-ai-composition-mode');
       const v65Designs=result.designs.slice(0,1).map((d,i)=>normalize(d,i));
       designs=v65Designs;
