@@ -27,5 +27,13 @@
     }
     return result;
   }
-  const api={layers};if(typeof module==='object'&&module.exports)module.exports=api;else root.NAMI_MAGNIFIC_EDITABLE=api;
+  async function navySurface(src){
+    const image=new Image();await new Promise((ok,no)=>{image.onload=ok;image.onerror=()=>no(new Error('โหลดพื้นหลังกรมท่าไม่สำเร็จ'));image.src=src;});
+    const canvas=document.createElement('canvas');canvas.width=1050;canvas.height=600;
+    const cx=canvas.getContext('2d');cx.fillStyle='#17263e';cx.fillRect(0,0,1050,600);
+    // Multiply maps white margins to navy ink while retaining the generated motif.
+    cx.globalCompositeOperation='multiply';cx.drawImage(image,0,0,1050,600);
+    return canvas.toDataURL('image/png');
+  }
+  const api={layers,navySurface};if(typeof module==='object'&&module.exports)module.exports=api;else root.NAMI_MAGNIFIC_EDITABLE=api;
 })(typeof window==='object'?window:globalThis);

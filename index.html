@@ -9016,7 +9016,8 @@ Not: "These are four templates where my logo was inserted."`;
         const neutral=document.createElement('canvas');neutral.width=1050;neutral.height=600;
         const neutralCtx=neutral.getContext('2d');neutralCtx.fillStyle='#f7fafc';neutralCtx.fillRect(0,0,1050,600);
         requestBody.frontPreviewImage=neutral.toDataURL('image/png');
-        requestBody.backPreviewImage=requestBody.frontPreviewImage;
+        neutralCtx.fillStyle='#17263e';neutralCtx.fillRect(0,0,1050,600);
+        requestBody.backPreviewImage=neutral.toDataURL('image/png');
         requestBody.userPrompt=String(editPrompt||'Modern professional teal curves with refined geometric edge accents').slice(0,210);
         sessionStorage.setItem("nami-ai-composition-mode",requestBody.compositionMode||"");
         requestBody.jobId=jobId;
@@ -9048,7 +9049,7 @@ Not: "These are four templates where my logo was inserted."`;
       if(!Array.isArray(result.designs)||result.designs.length!==1)throw new Error("V65 response invalid");
 
       for(const d of result.designs){
-        const editable=window.NAMI_MAGNIFIC_EDITABLE.layers(sourceSnapshot,exactSource,{front:d.artBackground,back:d.artBackgroundBack});
+        const editable=window.NAMI_MAGNIFIC_EDITABLE.layers(sourceSnapshot,exactSource,{front:d.artBackground,back:await window.NAMI_MAGNIFIC_EDITABLE.navySurface(d.artBackgroundBack)});
         const pair=await rasterEditableMagnificPair(editable);
         clearInterval(creatingTimer);creatingTimer=null;
         const status=document.getElementById('aiCreatingStatus');
@@ -10885,7 +10886,7 @@ Not: "These are four templates where my logo was inserted."`;
 <script src="assets/additional-templates.js?v=20261204-paired-info"></script>
 <script src="assets/editable-templates.272641ba6586.js"></script>
 <style>.template-preview-card[hidden]{display:none!important}</style>
-<script src="assets/editable-magnific.js?v=20261210-2"></script>
+<script src="assets/editable-magnific.js?v=20261210-3"></script>
 <script src="assets/safe-design.js?v=20261209-reference-clean"></script>
 <script src="assets/manual-back.js?v=20261209-legacy-back"></script>
 <script src="assets/editor-back.js?v=20261208-navigation-state"></script>
