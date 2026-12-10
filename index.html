@@ -9069,11 +9069,13 @@ Not: "These are four templates where my logo was inserted."`;
     }
   }
 
-  // If the page is refreshed while V65 is still running, resume the same job
-  // and keep the loading screen instead of exposing the old placeholder designs.
+  // Legacy jobs used a different API and must not reopen a 12-minute wait on load.
   window.addEventListener("load",()=>{
-    const pendingJob=sessionStorage.getItem(V65_JOB_STORAGE_KEY);
-    if(pendingJob) setTimeout(()=>generate(pendingJob),150);
+    if(sessionStorage.getItem(V65_JOB_STORAGE_KEY)){
+      sessionStorage.removeItem(V65_JOB_STORAGE_KEY);
+      sessionStorage.removeItem('nami-ai-composition-mode');
+      showToast('พบงานค้างจากเวอร์ชันเดิม · กดสร้างใหม่เพื่อใช้ระบบปัจจุบัน');
+    }
   });
 
   function pct(v,total){return Math.round(clamp(v,0,100)/100*total)}
