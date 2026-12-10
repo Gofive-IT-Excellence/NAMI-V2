@@ -1,3 +1,5 @@
+> Superseded: customer selected Magnific on 2026-12-10. Do not enable this OpenAI draft. Production b9c5333 uses the existing Magnific Seedream workflow for full front/back artwork and mockup. Live smoke job job-1796885487412-2v5kkpns returned done in about 122 seconds. Outputs are raster artwork; editable typography and strict flat-back quality are not guaranteed.
+
 # AI layout planner (draft, not connected to production UI)
 
 Workflow: https://n8n.tks.co.th/workflow/Tttb6qSOC2qxQi0j
